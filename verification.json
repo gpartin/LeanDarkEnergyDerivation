@@ -1,0 +1,49 @@
+{
+  "finding": "V405-FINITE-V1-20261216",
+  "version": "1.0.0",
+  "scope": "Prepared finite pulse phase comparison. Target-selected fit. No spectral or universal cosmological claim.",
+  "framework": "Repository v40.5 / LeanEinstein FlatV37 directed C19 area-plus-spring action",
+  "framework_sha256": {
+    "framework_lock_v40_5.json": "aa0c54a4adb7a4cc34732a7f4ed6f0c84dc24c1792cdfc629b66cb1da963bc76",
+    "LFM_CURRENT_FRAMEWORK_V40_5.md": "57b5efb0c7a2121d3c7c0f8bdf1db5f8d5d82b0e47b166c90dded42c4a61cb33"
+  },
+  "equations": {
+    "rhoPsi": "norm(Psi)^2",
+    "rhoChi": "norm(chi)^2",
+    "S": "rhoPsi+rhoChi",
+    "W": "chi cross Psi",
+    "G": "sum_n w_n [W(i)-W(i+n)]",
+    "H": "sum_n w_n [chi(i)-chi(i+n)]",
+    "Psi_tt": "-S*Psi-(2/chi0^2)*cross(G,conj(chi))",
+    "chi_tt": "-[rhoPsi+3*(rhoChi-chi0^2)^5/chi0^8]*chi-(2/chi0^2)*cross(conj(Psi),G)-2*H",
+    "update": "q[n+1]=2*q[n]-q[n-1]+dt^2*a(q[n]), synchronous"
+  },
+  "modules": 153,
+  "theorems": [
+    "LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne.observedFamily",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne.fixedExample",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne.control",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne.selectedFit"
+  ],
+  "adversarial": [
+    "LeanDarkEnergy.Station.CircularSector.Pulse.RedTeam.anyTarget",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.RedTeam.originalPredicate",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.RedTeam.electricBlue",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.RedTeam.oppositeSigns",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.RedTeam.fixedIncrement",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.RedTeam.noAcceleration",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.RedTeam.bothSurge"
+  ],
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "dependencies": {
+    "LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne.fixedExample": "412",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne.control": "412",
+    "LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne.selectedFit": "446"
+  },
+  "toolchain": "leanprover/lean4:v4.35.0-rc2",
+  "mathlib": "065356127b1dc0016f66b7283ce0ce2c4055aa55"
+}

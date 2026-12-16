@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0.0",
+  "framework": "Repository v40.5 / LeanEinstein FlatV37 directed C19 area-plus-spring action",
+  "status": "CANONICAL",
+  "scope": "entire C:/Papers repository",
+  "publication_version": "40.5",
+  "repository_promotion_date": "2026-12-10",
+  "source": {
+    "repository": "https://github.com/gpartin/LeanEinsteinDerivation",
+    "ref": "research/dirac-einstein-shared",
+    "commit": "0461f772027a5b649c927b3c752bef2b288c8270",
+    "action_path": "LeanEinstein/FlatClockAction.lean",
+    "variation_path": "LeanEinstein/FlatClockFoundation.lean",
+    "entry_path": "LeanEinstein/FlatClockShared.lean",
+    "spring_variation_path": "LeanEinstein/ChiSpatialVariation.lean",
+    "action_name": "LeanDirac.FlatV37.action",
+    "entry_name": "LeanEinstein.FlatClock.startingAction",
+    "variation_theorem": "LeanEinstein.FlatClock.positionVariation",
+    "centered_equation_theorem": "LeanEinstein.FlatClock.centered_equations_iff"
+  },
+  "source_sha256": {
+    "LeanEinstein/FlatClockAction.lean": "9443a85b648a9212fbd042a86979ca601c0dd54cee7eadf09a1c4c38b36130c6",
+    "LeanEinstein/FlatClockFoundation.lean": "5afe805c731b0d8c68a9ebbd1584c008cc6426e4c4174b8ee9c5b184e25fbec4",
+    "LeanEinstein/FlatClockShared.lean": "dbc59f977da8b448258691422f11c84e7a7f4debf6336380f73b478a9c013659",
+    "LeanEinstein/ChiSpatialVariation.lean": "8255e1c34128c6fed9e855d070a2256f9abb0cc56db298827b197704cc6b7732"
+  },
+  "fields": {"Psi": "C^3", "chi": "C^3"},
+  "constants": {"chi0": 19, "B": 1, "kappa": 19, "relation": "B*kappa=chi0"},
+  "geometry": {
+    "name": "C19",
+    "boundary": "periodic in the finite Lean action",
+    "face_neighbors": 6,
+    "face_weight": 2,
+    "edge_neighbors": 12,
+    "edge_weight": 1,
+    "bond_counting": "all 18 directed neighbors per site, including both orientations"
+  },
+  "action": {
+    "L": "T-U",
+    "T": "1/2 sum_i norm(Psi_t)^2 + 1/2 sum_i norm(chi_t)^2",
+    "Ulocal": "sum_i [(rhoChi-chi0^2)^6/(4*chi0^8) + rhoChi*rhoPsi/2 + rhoPsi^2/4]",
+    "Uarea": "sum_i sum_n w_n norm(W(i+n)-W(i))^2/(2*chi0^2)",
+    "UchiSpring": "sum_i sum_n w_n norm(chi(i+n)-chi(i))^2/2",
+    "U": "Ulocal+Uarea+UchiSpring"
+  },
+  "equations": {
+    "rhoPsi": "norm(Psi)^2",
+    "rhoChi": "norm(chi)^2",
+    "S": "rhoPsi+rhoChi",
+    "W": "chi cross Psi",
+    "G": "sum_n w_n [W(i)-W(i+n)]",
+    "H": "sum_n w_n [chi(i)-chi(i+n)]",
+    "Psi_tt": "-S*Psi-(2/chi0^2)*cross(G,conj(chi))",
+    "chi_tt": "-[rhoPsi+3*(rhoChi-chi0^2)^5/chi0^8]*chi-(2/chi0^2)*cross(conj(Psi),G)-2*H",
+    "update": "q[n+1]=2*q[n]-q[n-1]+dt^2*a(q[n]), synchronous"
+  },
+  "formal_status": {
+    "finite_action_variation": "PROVED",
+    "centered_two_field_equations": "PROVED",
+    "EINSTEIN-001": "PASS",
+    "EINSTEIN-002": "OPEN",
+    "automatic_transfer_of_v40_3_dirac_result": "NOT_CLAIMED"
+  },
+  "proof_scope": "finite reciprocal action, complete real-coordinate variation, and centered equations; no nonlinear electron, SI calibration, full Maxwell, full Einstein, or automatic prior-result transfer",
+  "former_repository_lock": "framework_lock_v40_3.json (preserved historical identity)"
+}
