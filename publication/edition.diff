@@ -1,0 +1,2518 @@
+--- a/LeanPool/C19Pulse/Comparison.lean
++++ b/LeanPool/C19Pulse/Comparison.lean
+@@ -1 +1,179 @@
+-import LeanDarkEnergy.PulseConclusion
++/-
++Copyright (c) 2026 Greg D. Partin. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Greg D. Partin
++-/
++module
++
++public import LeanPool.C19Pulse.Observation
++
++/-! # Fixed examples and a distinct selected fit -/
++
++@[expose] public section
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++theorem onRecord {P : Block} {i : ℤ} {T : ℂ} {p v : ℝ} {n : ℕ}
++    (hp : p ∈ domain) (b : amp ≤ v) (m : Measured (run P n) i T p v) :
++    valid (record axial i (history P) n) ∧
++      frequency (record axial i (history P) n) = phase v / clk p := by
++  rw [valueEq]
++  exact observed hp b m
++
++/-- The incident frequencies at both emitters agree with the reference frequency. -/
++def standard (P : Block) :=
++  frequency (record axial 0 (history P) 0) = frequency (nowAt P 64) ∧
++  frequency (record axial 32 (history P) 2) = frequency (nowAt P 64)
++
++theorem sameLine {p : ℝ} (hp : p ∈ domain) : standard (world p) := by
++  have r := (onRecord hp le_rfl (reference hp)).2
++  have a := (onRecord hp le_rfl (farTrip hp).start).2
++  have b := (onRecord hp le_rfl (nearTrip hp).start).2
++  exact ⟨a.trans r.symm,b.trans r.symm⟩
++
++theorem ratio {s t : Sample} {p : ℝ} {n : ℕ} (hp : p ∈ domain)
++    (r : frequency s = phase amp / clk p) (x : frequency t = phase (boost p n) / clk p) :
++    deficit s t = loss p n := by
++  rw [deficit,r,x,div_div_div_cancel_right₀ (constants hp).2.2.ne']
++  rfl
++
++theorem readings {p : ℝ} (hp : p ∈ domain) :
++    let P := world p
++    valid (nowAt P 64) ∧ valid (nowAt P 34) ∧ valid (nowAt P 4) ∧
++    deficit (nowAt P 64) (nowAt P 34) = loss p 2 ∧
++    deficit (nowAt P 64) (nowAt P 4) = loss p 4 := by
++  obtain ⟨_,_,_,_,x,y,_⟩ := bounds hp
++  obtain ⟨r,s⟩ := onRecord hp le_rfl (reference hp)
++  obtain ⟨n,t⟩ := onRecord hp x.le (nearTrip hp).finish
++  obtain ⟨f,u⟩ := onRecord hp (x.trans y).le (farTrip hp).finish
++  exact ⟨r,n,f,ratio hp s t,ratio hp s u⟩
++
++/-- The observer uses only recorded ratios and the received phase marks. -/
++def comparison (r n f : Sample) (d e : ℝ) :=
++  let x := deficit r n
++  let y := deficit r f
++  valid r ∧ valid n ∧ valid f ∧
++  0 < redshift r n ∧ redshift r n < redshift r f ∧
++  0 < x ∧ x < y ∧ y ≤ 0.1 ∧ 0 < d ∧ 0 < e ∧
++  (0 < (y-x)/e ∧ (y-x)/e < x/d) ∧
++  ∃ H, fitsBoth x y d e (6 / 19) H ∧
++    ∀ m G, m ∈ Icc (0 : ℝ) 1 → fitsBoth x y d e m G →
++      m = 6/19 ∧ 1-m = 13/19
++
++theorem compareData {r n f : Sample} {d e : ℝ}
++    (vr : valid r) (vn : valid n) (vf : valid f)
++    (x : 0 < deficit r n) (y : deficit r n < deficit r f)
++    (band : deficit r f ≤ 0.1) (a : 0 < d) (b : 0 < e)
++    (c : gap (deficit r n) (deficit r f) d e (6 / 19) = 0) :
++    comparison r n f d e := by
++  have pr : 0 < frequency r := div_pos vr.2.1 vr.1
++  have pn : 0 < frequency n := div_pos vn.2.1 vn.1
++  have pf : 0 < frequency f := div_pos vf.2.1 vf.1
++  have rn := (div_lt_one pr).mp (sub_pos.mp x)
++  have fn : frequency f < frequency n := by
++    apply (div_lt_div_iff_of_pos_right pr).mp
++    exact (sub_lt_sub_iff_left (1 : ℝ)).mp y
++  obtain ⟨ac,H,h,u⟩ := (oneCondition (m:=6/19) (by constructor <;> norm_num)
++    x y band a b).mp c
++  refine ⟨vr,vn,vf,sub_pos.mpr ((one_lt_div pn).mpr rn),
++    sub_lt_sub_right (div_lt_div_of_pos_left pr pf fn) _,x,y,band,a,b,ac,H,h,?_⟩
++  intro m G i fit
++  have s := u m G i fit
++  exact ⟨s,by rw [s]; norm_num⟩
++
++/-- The comparison predicate applied to the three recorded samples and their phase intervals. -/
++def inference (P : Block) :=
++  comparison (nowAt P 64) (nowAt P 34) (nowAt P 4) (age P 34 64) (age P 4 34)
++
++theorem compatible {p : ℝ} (hp : p ∈ domain)
++    (g : ∀ d : ℝ, 0 < d → gap (loss p 2) (loss p 4) d d (6 / 19) = 0) :
++    inference (world p) := by
++  obtain ⟨r,n,f,x,y⟩ := readings hp
++  obtain ⟨_,_,e,d⟩ := timing hp
++  obtain ⟨u,v,b⟩ := colors hp
++  apply compareData r n f
++  · rwa [x]
++  · rwa [x,y]
++  · rwa [y]
++  · rw [d]; positivity
++  · rw [e]; positivity
++  · rw [x,y,d,e]
++    exact g _ (by positivity)
++
++/-- Positive accumulated well response after retaining the competing
++material contribution. In its absence the same algebraic shift reverses. -/
++theorem excess {p : ℝ} (hp : p ∈ domain) (n : ℕ) (l : 2 ≤ n) (u : n ≤ 4) :
++    0 < drag p ∧ drag p < n*deltaW ∧
++    boost p n - amp ≤ (4/25)*amp ∧ amp - drag p < amp := by
++  have a : (2 : ℝ) ≤ n := by exact_mod_cast l
++  have b : (n : ℝ) ≤ 4 := by exact_mod_cast u
++  have h := (bounds hp).2.1
++  have g := (bounds hp).2.2.1
++  unfold boost amp
++  unfold deltaW at *
++  and_intros <;> linarith
++
++/-- At the pulse front, the chi density is below its reference value and the radial term gives
++the positive increment `deltaW`. -/
++def recovery (P : Block) (i : ℤ) :=
++  P.1.z i = 0 ∧ Complex.normSq (P.2.z i) = 722/5 ∧
++  density ((fields P.2).chi i) < chi0^2 ∧
++  -dt^2 * radialCoefficient (fields P.2) i = deltaW ∧ 0 < deltaW
++
++theorem recoverAlong {P : Block} {s : ℤ} {a N : ℕ} {p : ℝ}
++    (w : Trip P s a N p) (k : ℕ) (lo : 0 < k) (hi : k ≤ N) :
++    recovery (run P (a+k)) (s+k) := by
++  obtain ⟨e,_,t,_,d⟩ := w.motion k lo hi
++  rw [(marks _ _).1] at t
++  rw [E,t] at e
++  refine ⟨by exact sub_eq_self.mp e,by rw [t,Zsize (marked a)],?_,?_,?_⟩
++  · rw [d]; norm_num [chi0]
++  · rw [radialCoefficient,d,dt,Real.sq_sqrt (by norm_num)]
++    norm_num [deltaW,chi0]
++  · norm_num [deltaW]
++
++/-- The fixed incident standard, with the accumulated well summand
++subtracted algebraically. This comparison is not a different evolution. -/
++theorem signTest {p : ℝ} (hp : p ∈ domain) (n : ℕ) (l : 2 ≤ n) (u : n ≤ 4) :
++    phase (boost p n) < phase amp ∧ phase amp < phase (amp-drag p) := by
++  have x := (bounds hp).2.2.2.1
++  have y := (bounds hp).2.2.1
++  have pos : 0 < amp := by linarith
++  have low : 0 < amp-drag p := by unfold deltaW at y; linarith
++  obtain ⟨_,a,_,b⟩ := excess hp n l u
++  have m : amp < boost p n := by unfold boost; linarith
++  exact ⟨Real.arctan_strictMono (div_lt_div_of_pos_left pos pos m),
++    Real.arctan_strictMono (div_lt_div_of_pos_left pos low b)⟩
++
++/-- The lattice evolution, pulse measurements, and synchronization conditions for a preparation
++of amplitude `p`. -/
++def Realization (P : Block) (p : ℝ) :=
++  Clump.Free axial dt (history P) ∧
++  (∀ t i, Maxwell (run P t) i) ∧
++  Trip P 0 0 4 p ∧ Trip P 32 2 2 p ∧ Measured (run P 4) 64 (mark 4) p amp ∧
++  standard P ∧
++  (∀ k, 0 < k → k ≤ 4 → recovery (run P (0 + k)) (0 + k)) ∧
++  (∀ k, 0 < k → k ≤ 2 → recovery (run P (2 + k)) (32 + k)) ∧
++  (∀ n : ℕ, 2 ≤ n → n ≤ 4 → phase (boost p n) < phase amp ∧ phase amp < phase (amp-drag p)) ∧
++  (∀ n ≤ 4, beatTag (run P n) 96 = ((rad^2 : ℝ) : ℂ)*mark n) ∧
++  age P 4 34 = watch P 0 2 ∧ age P 34 64 = watch P 2 4 ∧
++  (∀ n : ℕ, 2 ≤ n → n ≤ 4 → 0 < drag p ∧ drag p < n*deltaW ∧
++    boost p n - amp ≤ (4/25)*amp ∧ amp - drag p < amp)
++
++/-- Existence in a prepared, synchronized, finite phase experiment.
++The fraction is the comparison target. The only fitted input is the choice
++of a common initial material amplitude within the proved interval. -/
++theorem remoteConclusion :
++    ∃ p ∈ domain, Realization (world p) p ∧ inference (world p) := by
++  obtain ⟨p,hp,g⟩ := selectLoad
++  obtain ⟨d,e,_⟩ := timing hp
++  exact ⟨p,hp,⟨free _,fun _ _ ↦ curl _ _,farTrip hp,nearTrip hp,reference hp,
++    sameLine hp,recoverAlong (farTrip hp),recoverAlong (nearTrip hp),signTest hp,
++    synced p,d,e,excess hp⟩,compatible hp g⟩
++
++end
++end C19Pulse.Station.CircularSector.Pulse
+@@ -5,2 +183,2 @@
+-namespace LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne
+-open LeanDarkEnergy.Line LeanDarkEnergy.Line.Enclose.Rules
++namespace C19Pulse.Station.CircularSector.Pulse.VersionOne
++open C19Pulse.Line C19Pulse.Line.Enclose.Rules
+@@ -8,0 +187 @@
++/-- The near receiver's fractional frequency deficit relative to the reference. -/
+@@ -9,0 +189 @@
++/-- The far receiver's fractional frequency deficit relative to the reference. -/
+@@ -10,0 +191 @@
++/-- The frequency deficit per unit phase interval from the near receiver to the reference. -/
+@@ -11,0 +193 @@
++/-- The additional deficit between the far and near receivers divided by their phase interval. -/
+@@ -26 +208 @@
+-    ⟨free _,fun _ _ => curl _ _,farTrip hp,nearTrip hp,reference hp,
++    ⟨free _,fun _ _ ↦ curl _ _,farTrip hp,nearTrip hp,reference hp,
+@@ -39 +221 @@
+-    exact (sub_lt_sub_iff_left (1:ℝ)).mp b
++    exact (sub_lt_sub_iff_left (1 : ℝ)).mp b
+@@ -45,2 +227,2 @@
+-    let P := world (1/16)
+-    Observations (1/16) ∧ 0 < earlier P ∧
++    let P := world (1 / 16)
++    Observations (1 / 16) ∧ 0 < earlier P ∧
+@@ -48 +230 @@
+-  have h : (1/16:ℝ) ∈ domain := by constructor <;> norm_num
++  have h : (1/16 : ℝ) ∈ domain := by constructor <;> norm_num
+@@ -60,2 +242,2 @@
+-    Observations (1/3) ∧ recent (world (1/3)) ≤ earlier (world (1/3)) := by
+-  have h : (1/3:ℝ) ∈ domain := by constructor <;> norm_num
++    Observations (1 / 3) ∧ recent (world (1 / 3)) ≤ earlier (world (1 / 3)) := by
++  have h : (1/3 : ℝ) ∈ domain := by constructor <;> norm_num
+@@ -76 +258 @@
+-end LeanDarkEnergy.Station.CircularSector.Pulse.VersionOne
++end C19Pulse.Station.CircularSector.Pulse.VersionOne
+--- a/LeanPool/C19Pulse/Fields.lean
++++ b/LeanPool/C19Pulse/Fields.lean
+@@ -1,13 +1,200 @@
+-import LeanDarkEnergy.StationPort
+-
+-namespace LeanDarkEnergy.Station
+-open LeanDarkEnergy.V37Substrate LeanDarkEnergy.QuarterCell
+-open LeanDarkEnergy.NonuniformBudget LeanDarkEnergy.RelaxationSplit
+-open LeanDarkEnergy.SpatialRelease LeanDarkEnergy.IntervalCapacity
+-open LeanDarkEnergy.PreparedSplit LeanDarkEnergy.CapacityBridge
+-open LeanDarkEnergy.CarrierCapacity LeanDarkEnergy.SlowRelease
+-open LeanDarkEnergy.FlatZoom LeanDarkEnergy.FaceNeighborhood
+-open LeanDarkEnergy.FaceFamily LeanDarkEnergy.TransportSplit
+-open LeanDarkEnergy.PsiPhaseCurrent LeanDarkEnergy.BlochCarrierReduction
+-open LeanDarkEnergy.FiniteHistory LeanDarkEnergy.EdgeEvolution
+-open LeanDarkEnergy.RelaxationWindow (History)
++/-
++Copyright (c) 2026 Greg D. Partin. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Greg D. Partin
++-/
++module
++
++public import Mathlib.Analysis.Complex.Trigonometric
++public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
++public import Mathlib.Analysis.Real.Pi.Bounds
++public import Mathlib.Tactic.FinCases
++public import Mathlib.Tactic.IntervalCases
++public import Mathlib.Tactic.LinearCombination
++public import Mathlib.Tactic.Positivity
++public import Mathlib.Tactic.Linarith
++public import Mathlib.Tactic.NormNum
++public import Mathlib.Tactic.FieldSimp
++public import Mathlib.Tactic.FunProp
++public import Mathlib.Tactic.Ring
++public import Mathlib.Tactic.Push
++
++/-! # Two complex fields, the axial C19 update and material sampling -/
++
++@[expose] public section
++
++namespace C19Pulse.V37Substrate
++noncomputable section
++open BigOperators
++
++/-- A three-component complex vector. -/
++abbrev C3 := Fin 3 → ℂ
++
++/-- The reference magnitude for the chi field in the radial force. -/
++def chi0 : ℝ := 19
++
++/-- The two complex vector fields on the sites of a lattice. -/
++structure State (Site : Type) where
++  /-- The psi vector at each site. -/
++  psi : Site → C3
++  /-- The chi vector at each site. -/
++  chi : Site → C3
++
++/-- The squared Euclidean norm of a complex vector. -/
++def density (v : C3) : ℝ :=
++  ∑ component, Complex.normSq (v component)
++
++/-- The directed vector difference from `u` to `v`. -/
++def difference (u v : C3) : C3 :=
++  fun component ↦ v component - u component
++
++/-- The six axial and twelve face-diagonal directions of the C19 stencil. -/
++abbrev C19Neighbor := Fin 18
++
++/-- The signed offset of a C19 direction along the given coordinate axis. -/
++def c19Coord (axis : Fin 3) (neighbor : C19Neighbor) : ℤ :=
++  match neighbor.val, axis.val with
++  | 0, 0 => 1 | 1, 0 => -1 | 2, 1 => 1 | 3, 1 => -1
++  | 4, 2 => 1 | 5, 2 => -1
++  | 6, 0 => -1 | 6, 1 => -1
++  | 7, 0 => -1 | 7, 1 => 1
++  | 8, 0 => 1 | 8, 1 => -1
++  | 9, 0 => 1 | 9, 1 => 1
++  | 10, 0 => -1 | 10, 2 => -1
++  | 11, 0 => -1 | 11, 2 => 1
++  | 12, 0 => 1 | 12, 2 => -1
++  | 13, 0 => 1 | 13, 2 => 1
++  | 14, 1 => -1 | 14, 2 => -1
++  | 15, 1 => -1 | 15, 2 => 1
++  | 16, 1 => 1 | 16, 2 => -1
++  | 17, 1 => 1 | 17, 2 => 1
++  | _, _ => 0
++
++/-- The stencil weight, equal to two for axial directions and one for face diagonals. -/
++def c19Weight (neighbor : C19Neighbor) : ℝ :=
++  if neighbor.val < 6 then 2 else 1
++
++/-- The index of the direction opposite to a given C19 direction. -/
++def c19Reverse (neighbor : C19Neighbor) : C19Neighbor :=
++  ⟨match neighbor.val with
++    | 0 => 1 | 1 => 0 | 2 => 3 | 3 => 2 | 4 => 5 | 5 => 4
++    | 6 => 9 | 7 => 8 | 8 => 7 | 9 => 6
++    | 10 => 13 | 11 => 12 | 12 => 11 | 13 => 10
++    | 14 => 17 | 15 => 16 | 16 => 15 | _ => 14,
++    by
++      have h := neighbor.isLt
++      interval_cases neighbor.val <;> decide⟩
++
++theorem c19_reverse_coord (axis : Fin 3) (neighbor : C19Neighbor) :
++    c19Coord axis (c19Reverse neighbor) = -c19Coord axis neighbor := by
++  fin_cases axis <;> fin_cases neighbor <;> rfl
++
++/-- A site geometry with reversible neighbor steps indexed by C19 directions. -/
++structure C19Lattice (Site : Type) where
++  /-- The site reached by taking a step in a given C19 direction. -/
++  neighbor : Site → C19Neighbor → Site
++  neighbor_reverse : ∀ site direction,
++    neighbor (neighbor site direction) (c19Reverse direction) = site
++end
++end C19Pulse.V37Substrate
++
++namespace C19Pulse.EnergyTransfer
++open C19Pulse.V37Substrate
++noncomputable section
++
++/-- Componentwise addition of complex vectors. -/
++def c3Add (u v : C3) : C3 := fun component ↦ u component + v component
++
++/-- The real part of the Hermitian inner product on three-component vectors. -/
++def realPair (u v : C3) : ℝ :=
++  ∑ component, (starRingEnd ℂ (u component) * v component).re
++
++/-- Outward power current assigned to the direct chi spring from endpoint i
++to endpoint j. -/
++def chiBondCurrent (weight : ℝ) (chiI chiJ chiDotI chiDotJ : C3) : ℝ :=
++  -weight * realPair (difference chiI chiJ) (c3Add chiDotI chiDotJ)
++end
++end C19Pulse.EnergyTransfer
++
++namespace C19Pulse.BlochCarrierReduction
++open C19Pulse.V37Substrate
++noncomputable section
++
++/-- The three-dimensional cross product, extended bilinearly over the complex numbers. -/
++def standardCross (u v : C3) : C3
++  | 0 => u 1 * v 2 - u 2 * v 1
++  | 1 => u 2 * v 0 - u 0 * v 2
++  | _ => u 0 * v 1 - u 1 * v 0
++
++/-- Componentwise complex conjugation. -/
++def c3Conj (u : C3) : C3 :=
++  fun component ↦ starRingEnd ℂ (u component)
++
++/-- Directed C19 neighbor-difference response of a native C3 field. -/
++def c19Response {Site : Type} (geometry : C19Lattice Site)
++    (field : Site → C3) (site : Site) : C3 :=
++  fun component ↦ ∑ direction : C19Neighbor,
++    (c19Weight direction : ℂ) *
++      (field site component - field (geometry.neighbor site direction) component)
++
++/-- The directed cross-area vector formed from chi and psi at each site. -/
++def crossAreaField {Site : Type} (state : State Site) : Site → C3 :=
++  fun site ↦ standardCross (state.chi site) (state.psi site)
++
++/-- The weighted neighbor-difference response of the cross-area field. -/
++def areaResponse {Site : Type} (geometry : C19Lattice Site)
++    (state : State Site) (site : Site) : C3 :=
++  c19Response geometry (crossAreaField state) site
++
++/-- The weighted neighbor-difference response of the chi field. -/
++def chiSpringResponse {Site : Type} (geometry : C19Lattice Site)
++    (state : State Site) (site : Site) : C3 :=
++  c19Response geometry state.chi site
++
++/-- The sum of the psi and chi densities at a site. -/
++def localS {Site : Type} (state : State Site) (site : Site) : ℝ :=
++  density (state.psi site) + density (state.chi site)
++
++/-- The radial force coefficient from the signed density deviation of chi. -/
++def radialCoefficient {Site : Type} (state : State Site) (site : Site) : ℝ :=
++  3 * (density (state.chi site) - chi0 ^ 2) ^ 5 / chi0 ^ 8
++
++/-- Canonical compact Psi acceleration, including the reciprocal directed-area
++factor of two. -/
++def psiAcceleration {Site : Type} (geometry : C19Lattice Site)
++    (state : State Site) (site : Site) : C3 :=
++  fun component ↦
++    -(localS state site : ℂ) * state.psi site component -
++      ((2 / chi0 ^ 2 : ℝ) : ℂ) *
++        standardCross (areaResponse geometry state site)
++          (c3Conj (state.chi site)) component
++
++/-- Canonical compact chi acceleration, including the sixth-power well,
++reciprocal area response, and direct full-vector C19 spring. -/
++def chiAcceleration {Site : Type} (geometry : C19Lattice Site)
++    (state : State Site) (site : Site) : C3 :=
++  fun component ↦
++    -((density (state.psi site) + radialCoefficient state site : ℝ) : ℂ) *
++        state.chi site component -
++      ((2 / chi0 ^ 2 : ℝ) : ℂ) *
++        standardCross (c3Conj (state.psi site))
++          (areaResponse geometry state site) component -
++      (2 : ℂ) * chiSpringResponse geometry state site component
++end
++end C19Pulse.BlochCarrierReduction
++
++namespace C19Pulse.PopulationBound
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.EnergyTransfer
++noncomputable section
++variable {S : Type}
++
++/-- The centered second-order time update of a complex vector under a given acceleration. -/
++def stepVector (prev now force : C3) (dt : ℝ) : C3 :=
++  fun j ↦ 2*now j - prev j + (dt : ℂ)^2 * force j
++end
++end C19Pulse.PopulationBound
++
++namespace C19Pulse.SpatialRelease
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.PopulationBound
+@@ -16,4 +203,31 @@
+-open LeanDarkEnergy.Regional LeanDarkEnergy.PopulationBound LeanDarkEnergy.Stored
+-open LeanDarkEnergy.EnergyTransfer LeanDarkEnergy.GeometryAudit
+-open LeanDarkEnergy.Slab
+-open scoped Classical
++variable {S : Type}
++
++/-- One centered time update for both lattice fields. -/
++def push (g : C19Lattice S) (dt : ℝ) (old q : State S) : State S where
++  psi i := stepVector (old.psi i) (q.psi i) (psiAcceleration g q i) dt
++  chi i := stepVector (old.chi i) (q.chi i) (chiAcceleration g q i) dt
++end
++end C19Pulse.SpatialRelease
++
++namespace C19Pulse.Clump
++open C19Pulse.V37Substrate C19Pulse.EnergyTransfer
++open C19Pulse.PopulationBound
++open C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease
++noncomputable section
++variable {S : Type} [Fintype S]
++
++/-- A history obeys the free evolution if each successive pair follows the lattice update. -/
++def Free (g : C19Lattice S) (dt : ℝ) (x : ℕ → State S × State S) :=
++  ∀ n, x (n+1) = ((x n).2, push g dt (x n).1 (x n).2)
++end
++end C19Pulse.Clump
++
++namespace C19Pulse.Station
++open C19Pulse.V37Substrate
++open C19Pulse.SpatialRelease
++open C19Pulse.BlochCarrierReduction
++open Filter Topology
++noncomputable section
++open C19Pulse.PopulationBound
++open C19Pulse.EnergyTransfer
+@@ -21,0 +236,24 @@
++/-- Local beat between the populated Psi axis and a counter-rotating component. -/
++def beat (a : C3) := a 1 * star (a 0)
++/-- The complex transverse readout formed from the real parts of the last two components. -/
++def helix (b : C3) : ℂ := (b 1).re + Complex.I * (b 2).re
++/-- The transverse part of a vector, with its axial component set to zero. -/
++def optical (b : C3) : C3 := fun j ↦ if j = 0 then 0 else b j
++/-- The principal phase of the product of the conjugate of `a` and `b`. -/
++def delta (a b : ℂ) := Complex.arg (star a * b)
++
++/-- Spring-channel balance on a single centered time link. The two velocity
++    arguments are centered displacements per update, before clock conversion. -/
++def half (a b : C3) : C3 := fun j ↦ (b j - a j)/2
++end
++end C19Pulse.Station
++
++namespace C19Pulse.Station
++open C19Pulse.V37Substrate
++open C19Pulse.SpatialRelease
++open C19Pulse.BlochCarrierReduction
++open Filter Topology
++noncomputable section
++open C19Pulse.PopulationBound
++open C19Pulse.EnergyTransfer
++open Complex (normSq)
+@@ -22,0 +261,2 @@
++
++/-- The transverse chi field read by a station at one site. -/
+@@ -25,20 +265,115 @@
+-def loadForce (g : C19Lattice S) (q : State S) (i : S) :=
+-  optical (fun j =>
+-    -((density (q.psi i) + radialCoefficient q i:ℝ):ℂ) * q.chi i j -
+-      ((2 / chi0 ^ 2 : ℝ) : ℂ) *
+-      standardCross (c3Conj (q.psi i)) (areaResponse g q i) j)
+-
+-theorem on_channel (g : C19Lattice S) (o q : State S) (i : S) (dt : ℝ) (j : Fin 3) :
+-    read (push g dt o q) i j - 2 * read q i j + read o i j =
+-    (dt:ℂ)^2 * (loadForce g q i j +
+-      ∑ d, (2:ℂ) * c19Weight d * difference (read q i) (read q (g.neighbor i d)) j) := by
+-  by_cases h : j = 0
+-  · simp [read,optical,h,loadForce,difference]
+-  have eq : (∑ d, (2:ℂ) * c19Weight d * (q.chi (g.neighbor i d) j - q.chi i j)) =
+-      -(2:ℂ) * chiSpringResponse g q i j := by
+-    unfold chiSpringResponse c19Response
+-    rw [Finset.mul_sum]
+-    apply Finset.sum_congr rfl
+-    intro d _
+-    ring
+-  simp only [read,push,stepVector,chiAcceleration,optical,h,ite_false,difference,loadForce,eq]
++/-- The outgoing optical energy current along one bond using a centered displacement. -/
++def localPower (g : C19Lattice S) (o q n : State S) (i : S) (d : C19Neighbor) :=
++  let v := fun k ↦ half (read o k) (read n k)
++  chiBondCurrent (c19Weight d) (read q i) (read q (g.neighbor i d)) (v i) (v (g.neighbor i d))
++end
++end C19Pulse.Station
++
++namespace C19Pulse.Station
++open C19Pulse.V37Substrate
++open C19Pulse.SpatialRelease
++open C19Pulse.BlochCarrierReduction
++open Filter Topology
++noncomputable section
++open C19Pulse.PopulationBound
++open C19Pulse.EnergyTransfer
++open Complex (normSq)
++
++/-- Ordered local readings only. The receiver neither knows the lattice time
++    nor the distance to any emitter. Signs select the declared helicity. -/
++structure Sample where
++  /-- The forward phase increment of the local psi beat. -/
++  clock : ℝ
++  /-- The reverse phase increment of the optical line. -/
++  line : ℝ
++  /-- The sum of outgoing transverse spring currents in the positive axial directions. -/
++  energy : ℝ
++variable {S : Type}
++
++/-- The clock, line, and energy readings at one site from three consecutive states. -/
++def sample (g : C19Lattice S) (i : S) (o q n : State S) : Sample where
++  clock := delta (beat (q.psi i)) (beat (n.psi i))
++  line := delta (helix (n.chi i)) (helix (q.chi i))
++  energy := ∑ d, if c19Coord 0 d = 1 then localPower g o q n i d else 0
++
++/-- A station's local sample after extracting three consecutive states from a history. -/
++def record (g : C19Lattice S) (i : S) (x : ℕ → State S × State S) (n : ℕ) :=
++  sample g i (x n).1 (x n).2 (x (n+1)).2
++
++/-- The componentwise sum of local samples on the half-open interval `[a, b)`. -/
++def collect (r : ℕ → Sample) (a b : ℕ) : Sample where
++  clock := ∑ n ∈ Finset.Ico a b, (r n).clock
++  line := ∑ n ∈ Finset.Ico a b, (r n).line
++  energy := ∑ n ∈ Finset.Ico a b, (r n).energy
++
++/-- A sample with strictly positive clock, line, and energy readings. -/
++def valid (a : Sample) := 0 < a.clock ∧ 0 < a.line ∧ 0 < a.energy
++
++/-- The line phase increment per unit of clock phase. -/
++def frequency (a : Sample) := a.line/a.clock
++
++/-- The first sample's frequency relative to the second, minus one. -/
++def redshift (a b : Sample) := frequency a / frequency b - 1
++end
++end C19Pulse.Station
++
++namespace C19Pulse.Line
++open C19Pulse.V37Substrate
++open C19Pulse.SpatialRelease
++open C19Pulse.BlochCarrierReduction
++open Filter Topology
++noncomputable section
++open C19Pulse.PopulationBound
++open C19Pulse.EnergyTransfer
++open Complex (normSq)
++
++/-- Exact axial symmetry reduction of the C19 bond sum, with all
++    transverse shifts retained. Integer x permits arbitrary pitch. -/
++def axial : C19Lattice ℤ where
++  neighbor i d := i + c19Coord 0 d
++  neighbor_reverse i d := by simp [c19_reverse_coord]
++end
++end C19Pulse.Line
++
++namespace C19Pulse.Station
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.PopulationBound C19Pulse.SpatialRelease
++noncomputable section
++variable {S : Type}
++
++/-- The load in the chi equation from the psi density and the radial force coefficient. -/
++def loadTerm (q : State S) (i : S) :=
++  density (q.psi i) + radialCoefficient q i
++
++theorem phaseSlope (z : ℂ) (h : 0 < z.re) :
++    z.arg = Real.arctan (z.im / z.re) := by
++  obtain ⟨a,b⟩ := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl h))
++  rw [← Complex.tan_arg,Real.arctan_tan a b]
++end
++end C19Pulse.Station
++
++namespace C19Pulse.Line.Enclose.Rules
++open C19Pulse.V37Substrate C19Pulse.SpatialRelease
++open Set
++noncomputable section
++open C19Pulse.BlochCarrierReduction
++
++open C19Pulse.Station
++
++/-- The fractional loss in the observed frequency relative to the reference frequency. -/
++def deficit (ref obs : Sample) := 1 - frequency obs / frequency ref
++end
++end C19Pulse.Line.Enclose.Rules
++
++namespace C19Pulse.Station
++open C19Pulse.Line C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.PopulationBound C19Pulse.SpatialRelease
++noncomputable section
++
++/-- A discrete time history of consecutive states on the integer axis. -/
++abbrev WaveHistory := ℕ → State ℤ × State ℤ
++
++theorem axialStencil (q : State ℤ) (i : ℤ) (j : Fin 3) :
++    chiSpringResponse axial q i j =
++    -6 * (q.chi (i+1) j - 2*q.chi i j + q.chi (i-1) j) := by
++  norm_num [chiSpringResponse,c19Response,axial,c19Coord,c19Weight,Fin.sum_univ_succ,sub_eq_add_neg]
+@@ -46,45 +381,93 @@
+-
+-theorem channel_kinetic (g : C19Lattice S) (o q : State S) (i : S) (dt : ℝ) :
+-    let c := read (push g dt o q) i
+-    let v := half (read o i) c
+-    kinetic (read q i) c - kinetic (read o i) (read q i) =
+-    dt^2 * (realPair (loadForce g q i) v +
+-       ∑ d, 2*c19Weight d * realPair (difference (read q i) (read q (g.neighbor i d))) v) := by
+-  dsimp only
+-  rw [link_kinetic]
+-  simp only [realPair,on_channel,Finset.mul_sum]
+-  rw [Finset.sum_comm (s := (Finset.univ : Finset C19Neighbor))]
+-  rw [← Finset.sum_add_distrib,Finset.mul_sum]
+-  apply Finset.sum_congr rfl
+-  intro j _
+-  have re (t : ℝ) (z : ℂ) : ((t:ℂ)*z).re = t*z.re := by simp [Complex.mul_re]
+-  have dbl (z : ℂ) : (2*z).re = 2*z.re := by simp [Complex.mul_re]
+-  simp only [map_mul,Complex.conj_ofReal,map_add,map_sum,map_ofNat,
+-    mul_assoc,← Complex.ofReal_pow,re,dbl,add_mul,Complex.add_re,
+-    Finset.sum_mul,Complex.re_sum]
+-
+-def channelEnergy (g : C19Lattice S) (o q : State S) (i : S) (dt : ℝ) :=
+-  kinetic (read o i) (read q i) + dt^2 *
+-    ∑ d, storedLink (c19Weight d) (read o i) (read o (g.neighbor i d))
+-        (read q i) (read q (g.neighbor i d))
+-
+-def localPower (g : C19Lattice S) (o q n : State S) (i : S) (d : C19Neighbor) :=
+-  let v := fun k => half (read o k) (read n k)
+-  chiBondCurrent (c19Weight d) (read q i) (read q (g.neighbor i d)) (v i) (v (g.neighbor i d))
+-
+-theorem action_balance (g : C19Lattice S) (o q : State S) (i : S) (dt : ℝ) :
+-    let n := push g dt o q
+-    channelEnergy g q n i dt - channelEnergy g o q i dt =
+-      dt^2 * (realPair (loadForce g q i) (half (read o i) (read n i)) -
+-        ∑ d, localPower g o q n i d) := by
+-  have h := channel_kinetic g o q i dt
+-  let n := push g dt o q
+-  have k := Finset.sum_congr (s₁:=Finset.univ) rfl (fun d _ =>
+-    link_work (c19Weight d) (read o i) (read o (g.neighbor i d))
+-      (read q i) (read q (g.neighbor i d)) (read n i) (read n (g.neighbor i d)))
+-  rw [Finset.sum_add_distrib,Finset.sum_sub_distrib,Finset.sum_neg_distrib] at k
+-  dsimp only [channelEnergy,localPower,n] at *
+-  linear_combination h + dt^2 * k
+-
+-end
+-end LeanDarkEnergy.Station
++end
++end C19Pulse.Station
++
++namespace C19Pulse.Station.CircularSector
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.PopulationBound C19Pulse.SpatialRelease C19Pulse.Line
++noncomputable section
++
++/-- The circular-sector vector with axial component `a` and transverse amplitude `z`. -/
++def vec (a z : ℂ) : C3 := ![a,z,-Complex.I*z]
++/-- The four amplitude fields that specify a circular-sector state on the integer axis. -/
++structure Amplitudes where
++  /-- The axial amplitude of psi. -/
++  a : ℤ → ℂ
++  /-- The circular transverse amplitude of psi. -/
++  b : ℤ → ℂ
++  /-- The axial amplitude of chi. -/
++  r : ℤ → ℂ
++  /-- The circular transverse amplitude of chi. -/
++  z : ℤ → ℂ
++
++/-- The full psi and chi vector fields represented by circular-sector amplitudes. -/
++def fields (q : Amplitudes) : State ℤ :=
++  ⟨fun i ↦ vec (q.a i) (q.b i),fun i ↦ vec (q.r i) (q.z i)⟩
++/-- The scalar that determines the cross-area field in the circular sector. -/
++def det (q : Amplitudes) (i : ℤ) := q.r i*q.b i - q.z i*q.a i
++/-- The axial stencil response, equal to minus six times the centered second difference. -/
++def bond (f : ℤ → ℂ) (i : ℤ) := -6 * (f (i+1)-2*f i+f (i-1))
++/-- The coupling strength in the cross-area terms of the circular-sector update. -/
++def strength : ℂ := ((2 / chi0^2 : ℝ) : ℂ)
++
++theorem readout (a z : ℂ) :
++    helix (vec a z) = z ∧ beat (vec a z) = z * star a := by
++  refine ⟨?_,rfl⟩
++  apply Complex.ext <;> simp [helix,vec,Complex.mul_re,Complex.mul_im]
++
++theorem response (q : Amplitudes) (i : ℤ) :
++    areaResponse axial (fields q) i =
++      ![0,Complex.I*bond (det q) i,bond (det q) i] := by
++  let w : State ℤ := ⟨fun _ ↦ 0, crossAreaField (fields q)⟩
++  funext j
++  change chiSpringResponse axial w i j = _
++  rw [axialStencil]
++  fin_cases j <;> simp [w,crossAreaField,standardCross,fields,vec,det,bond] <;> ring
++
++/-- One centered update of a complex amplitude under a given acceleration. -/
++def advance (dt : ℝ) (u v acc : ℂ) := 2*v-u+(dt : ℂ)^2 * acc
++/-- The next circular-sector state computed from the previous and current amplitude fields. -/
++def next (dt : ℝ) (o q : Amplitudes) : Amplitudes where
++  a i := advance dt (o.a i) (q.a i)
++    (-(localS (fields q) i : ℂ)*q.a i + 2*strength*bond (det q) i*star (q.z i))
++  b i := advance dt (o.b i) (q.b i)
++    (-(localS (fields q) i : ℂ)*q.b i - strength*bond (det q) i*star (q.r i))
++  r i := advance dt (o.r i) (q.r i)
++    (-(loadTerm (fields q) i : ℂ)*q.r i - 2*strength*bond (det q) i*star (q.b i) -
++      2*bond q.r i)
++  z i := advance dt (o.z i) (q.z i)
++    (-(loadTerm (fields q) i : ℂ)*q.z i + strength*bond (det q) i*star (q.a i) -
++      2*bond q.z i)
++
++theorem closed (dt : ℝ) (o q : Amplitudes) :
++    push axial dt (fields o) (fields q) = fields (next dt o q) := by
++  have extState {x y : State ℤ} (hp : x.psi = y.psi) (hc : x.chi = y.chi) : x = y := by
++    cases x; cases y; simp_all only
++  apply extState
++  · funext i j
++    simp only [push,stepVector,psiAcceleration,response]
++    fin_cases j <;>
++      simp [standardCross,c3Conj,fields,vec,next,advance,strength] <;>
++      ring_nf <;> simp [Complex.I_sq]
++    ring_nf
++    simp
++  · funext i j
++    simp only [push,stepVector,chiAcceleration,response,axialStencil]
++    fin_cases j <;>
++      simp [standardCross,c3Conj,fields,vec,next,advance,strength,loadTerm,bond] <;>
++      ring_nf <;> simp [Complex.I_sq]
++    ring_nf
++    simp
++end
++end C19Pulse.Station.CircularSector
++
++namespace C19Pulse.Station.CircularSector.Rising
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.EnergyTransfer
++noncomputable section
++
++theorem densityVec (r z : ℂ) :
++    density (vec r z) = Complex.normSq r + 2*Complex.normSq z := by
++  simp [density,vec,Fin.sum_univ_succ,map_mul]
++  ring
++end
++end C19Pulse.Station.CircularSector.Rising
+--- a/LeanPool/C19Pulse/Inference.lean
++++ b/LeanPool/C19Pulse/Inference.lean
+@@ -1,13 +1,24 @@
+-import LeanDarkEnergy.StationPeriod
+-
+-namespace LeanDarkEnergy.Station
+-open LeanDarkEnergy.V37Substrate LeanDarkEnergy.QuarterCell
+-open LeanDarkEnergy.NonuniformBudget LeanDarkEnergy.RelaxationSplit
+-open LeanDarkEnergy.SpatialRelease LeanDarkEnergy.IntervalCapacity
+-open LeanDarkEnergy.PreparedSplit LeanDarkEnergy.CapacityBridge
+-open LeanDarkEnergy.CarrierCapacity LeanDarkEnergy.SlowRelease
+-open LeanDarkEnergy.FlatZoom LeanDarkEnergy.FaceNeighborhood
+-open LeanDarkEnergy.FaceFamily LeanDarkEnergy.TransportSplit
+-open LeanDarkEnergy.PsiPhaseCurrent LeanDarkEnergy.BlochCarrierReduction
+-open LeanDarkEnergy.FiniteHistory LeanDarkEnergy.EdgeEvolution
+-open LeanDarkEnergy.RelaxationWindow (History)
++/-
++Copyright (c) 2026 Greg D. Partin. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Greg D. Partin
++-/
++module
++
++public import Mathlib.MeasureTheory.Integral.DominatedConvergence
++public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
++public import Mathlib.Tactic.FinCases
++public import Mathlib.Tactic.LinearCombination
++public import Mathlib.Tactic.Positivity
++public import Mathlib.Tactic.Linarith
++public import Mathlib.Tactic.NormNum
++public import Mathlib.Tactic.FieldSimp
++public import Mathlib.Tactic.FunProp
++public import Mathlib.Tactic.Ring
++public import Mathlib.Tactic.Push
++
++/-! # Two interval integrals and uniqueness of the fitted parameter -/
++
++@[expose] public section
++
++namespace C19Pulse.Line
+@@ -16,4 +26,0 @@
+-open LeanDarkEnergy.Regional LeanDarkEnergy.PopulationBound LeanDarkEnergy.Stored
+-open LeanDarkEnergy.EnergyTransfer LeanDarkEnergy.GeometryAudit
+-open LeanDarkEnergy.Slab
+-open scoped Classical
+@@ -21,10 +28,211 @@
+-
+-/-- Algebraic enclosure, independent of how the instrument errors were obtained. -/
+-theorem ratio_bounds {a b da db : ℝ} (u : 0 < a-da) (v : 0 < b-db)
+-    (x y : ℝ) (ex : |x-a| ≤ da) (ey : |y-b| ≤ db) :
+-    (a-da)/(b+db) ≤ x/y ∧ x/y ≤ (a+da)/(b-db) := by
+-  obtain ⟨xa,xb⟩ := abs_le.mp ex
+-  obtain ⟨ya,yb⟩ := abs_le.mp ey
+-  have hx : 0 < x := by linarith
+-  have hy : 0 < y := by linarith
+-  have pos : 0 < b+db := by linarith
++namespace Enclose
++
++/-- Squared rate of change of the observer's relative scale, as a
++    function of scale, in the repository's flat comparison model. -/
++def speedSqA (m H a : ℝ) := H^2 * (m/a+(1-m)*a^2)
++end Enclose
++end
++end C19Pulse.Line
++
++namespace C19Pulse.Line.Enclose.Rules
++open Set MeasureTheory
++noncomputable section
++
++/-- x = 1 - F/F0. Continuous extension outside the small observational
++domain only. On the domain the max disappears by 'exactWeight'. -/
++def den (m x : ℝ) := m+(1-m)*(1-x)^3
++/-- The comparison integrand, using a lower bound on the denominator for its continuous
++extension. -/
++def weight (m x : ℝ) := Real.sqrt ((1-x)/max (1/2) (den m x))
++/-- The integral of the comparison weight over the directed interval from `a` to `b`. -/
++def span (m a b : ℝ) := ∫ x in a..b, weight m x
++/-- The cross-multiplied difference of the two interval integrals per unit measured duration. -/
++def gap (x y d e m : ℝ) := e*span m 0 x - d*span m x y
++/-- Both interval integrals agree with the measured durations after scaling by the same positive
++factor. -/
++def fitsBoth (x y d e m H : ℝ) := 0 < H ∧ span m 0 x = H*d ∧ span m x y = H*e
++
++theorem denom {m x : ℝ} (hm : m ∈ Icc (0 : ℝ) 1) (hx : x ∈ Icc (0 : ℝ) 0.1) :
++    1/2 < den m x := by
++  have t := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 0.9)
++    (by linarith [hx.2] : 0.9 ≤ 1-x) 3
++  unfold den
++  nlinarith [hm.1,hm.2,mul_le_mul_of_nonneg_left t (sub_nonneg.mpr hm.2)]
++
++theorem exactWeight {m x : ℝ} (hm : m ∈ Icc (0 : ℝ) 1) (hx : x ∈ Icc (0 : ℝ) 0.1) :
++    weight m x = Real.sqrt ((1-x)/den m x) := by
++  rw [weight,max_eq_right (denom hm hx).le]
++
++theorem reciprocal {m x : ℝ} (hm : m ∈ Icc (0 : ℝ) 1) (hx : x ∈ Icc (0 : ℝ) 0.1) :
++    0 < weight m x ∧ weight m x ^ 2 * speedSqA m 1 (1-x) = 1 := by
++  have a : 0 < 1-x := by linarith [hx.2]
++  have b : 0 < den m x := by linarith [denom hm hx]
++  rw [exactWeight hm hx]
++  refine ⟨Real.sqrt_pos.mpr (by positivity),?_⟩
++  rw [Real.sq_sqrt (by positivity),speedSqA]
++  field_simp
++  unfold den
++  ring
++
++theorem joint : Continuous (Function.uncurry weight) := by
++  unfold Function.uncurry weight den
++  apply Continuous.sqrt
++  apply Continuous.div
++  · fun_prop
++  · fun_prop
++  · intro p
++    exact ne_of_gt (lt_of_lt_of_le (by norm_num : (0 : ℝ)<1/2) (le_max_left _ _))
++
++theorem cont (m : ℝ) : Continuous (weight m) :=
++  joint.comp (continuous_const.prodMk continuous_id)
++
++theorem positive {m a b : ℝ} (hm : m ∈ Icc (0 : ℝ) 1)
++    (l : 0 ≤ a) (ab : a < b) (u : b ≤ 0.1) : 0 < span m a b := by
++  refine intervalIntegral.integral_pos ab (cont m).continuousOn
++    (fun x h ↦ (reciprocal hm ⟨l.trans h.1.le,h.2.trans u⟩).1.le) ?_
++  exact ⟨a,⟨le_rfl,ab.le⟩,(reciprocal hm ⟨l,ab.le.trans u⟩).1⟩
++
++/-- Expansion and the signs of finite changes of speed in the comparator. -/
++theorem switch (m H a b : ℝ) (sa : 0 < a) (sb : 0 < b) :
++    speedSqA m H b - speedSqA m H a =
++      H^2*(b-a)/(a*b)*((1-m)*a*b*(a+b)-m) := by
++  unfold speedSqA
++  field_simp
++  ring
++end
++end C19Pulse.Line.Enclose.Rules
++
++namespace C19Pulse.Line.Enclose.Rules
++open Set MeasureTheory
++noncomputable section
++
++theorem tilted {m n x y : ℝ} (hm : m ∈ Icc (0 : ℝ) 1) (hn : n ∈ Icc (0 : ℝ) 1)
++    (mn : m < n) (l : 0 ≤ x) (p : x < y) (u : y ≤ 0.1) :
++    weight m x*weight n y < weight n x*weight m y := by
++  have a : x ∈ Icc (0 : ℝ) 0.1 := ⟨l,p.le.trans u⟩
++  have b : y ∈ Icc (0 : ℝ) 0.1 := ⟨l.trans p.le,u⟩
++  have v : 0 < 1-y := by linarith
++  have w : 0 < 1-x := by linarith
++  have q := mul_pos (sub_pos.mpr mn) (sub_pos.mpr
++    (pow_lt_pow_left₀ (by linarith : 1-y < 1-x) v.le (by decide : (3 : ℕ) ≠ 0)))
++  have z : den n x * den m y < den m x * den n y := by
++    unfold den
++    linarith only [q]
++  have r {t i : ℝ} (h : t ∈ Icc (0 : ℝ) 1) (j : i ∈ Icc (0 : ℝ) 0.1) : 0 < den t i :=
++    lt_trans (by norm_num) (denom h j)
++  rw [exactWeight hm a, exactWeight hn b,exactWeight hn a,exactWeight hm b,
++      ← Real.sqrt_mul (div_nonneg w.le (r hm a).le),
++      ← Real.sqrt_mul (div_nonneg w.le (r hn a).le), div_mul_div_comm,div_mul_div_comm]
++  apply Real.sqrt_lt_sqrt (div_nonneg (mul_pos w v).le (mul_pos (r hm a) (r hn b)).le)
++  exact div_lt_div_of_pos_left (mul_pos w v) (mul_pos (r hn a) (r hm b)) z
++
++theorem strictSpan {m n a b c d : ℝ} (ab : a < b)
++    (k : ∀ x ∈ Icc a b, c * weight m x ≤ d * weight n x)
++    (w : ∃ x ∈ Icc a b, c * weight m x < d * weight n x) :
++    c*span m a b < d*span n a b := by
++  let f := fun x ↦ d * weight n x-c * weight m x
++  have p : 0 < ∫ x in a..b, f x := by
++    obtain ⟨x,h,g⟩ := w
++    exact intervalIntegral.integral_pos ab
++      (((continuous_const.mul (cont n)).sub (continuous_const.mul (cont m))).continuousOn)
++      (fun i l ↦ sub_nonneg.mpr (k i ⟨l.1.le,l.2⟩)) ⟨x,h,sub_pos.mpr g⟩
++  unfold f at p
++  rw [intervalIntegral.integral_sub
++      ((show Continuous (fun x ↦ d * weight n x) from
++        continuous_const.mul (cont n)).intervalIntegrable a b)
++      ((show Continuous (fun x ↦ c * weight m x) from
++        continuous_const.mul (cont m)).intervalIntegrable a b),
++    intervalIntegral.integral_const_mul,intervalIntegral.integral_const_mul] at p
++  exact sub_pos.mp p
++
++theorem separation {m n x y : ℝ} (hm : m ∈ Icc (0 : ℝ) 1) (hn : n ∈ Icc (0 : ℝ) 1)
++    (mn : m < n) (l : 0 < x) (p : x < y) (u : y ≤ 0.1) :
++    span m 0 x * span n x y < span n 0 x * span m x y := by
++  have k (i : ℝ) (hi : i ∈ Icc x y) :
++      weight n i * span m 0 x < weight m i * span n 0 x := by
++    have pos (j : ℝ) (hj : 0 ≤ j) (f : j < i) :
++        weight n i * weight m j < weight m i * weight n j := by
++      rw [mul_comm,mul_comm (weight m i)]
++      exact tilted hm hn mn hj f (hi.2.trans u)
++    apply strictSpan l
++    · intro j hj
++      rcases (hj.2.trans hi.1).eq_or_lt with rfl|e
++      · exact le_of_eq (mul_comm _ _)
++      · exact (pos j hj.1 e).le
++    · exact ⟨0,⟨le_rfl,l.le⟩,pos 0 le_rfl (l.trans_le hi.1)⟩
++  apply strictSpan p
++  · intro i hi
++    rw [mul_comm,mul_comm (span n 0 x)]
++    exact (k i hi).le
++  · refine ⟨x,⟨le_rfl,p.le⟩,?_⟩
++    rw [mul_comm,mul_comm (span n 0 x)]
++    exact k x ⟨le_rfl,p.le⟩
++
++theorem unique {m n x y d e H G : ℝ} (hm : m ∈ Icc (0 : ℝ) 1) (hn : n ∈ Icc (0 : ℝ) 1)
++    (l : 0 < x) (p : x < y) (u : y ≤ 0.1)
++    (s : fitsBoth x y d e m H) (t : fitsBoth x y d e n G) : m = n := by
++  rcases lt_trichotomy m n with v|v|v
++  · have b := separation hm hn v l p u
++    rw [s.2.1,s.2.2,t.2.1,t.2.2] at b
++    linarith only [b]
++  · exact v
++  · have b := separation hn hm v l p u
++    rw [s.2.1,s.2.2,t.2.1,t.2.2] at b
++    linarith only [b]
++end
++end C19Pulse.Line.Enclose.Rules
++
++namespace C19Pulse.Line.Enclose.Rules
++open Set MeasureTheory
++noncomputable section
++
++theorem spanEndpoints (m : ℝ) : Continuous (fun p : ℝ × ℝ ↦ span m p.1 p.2) := by
++  have c : Continuous (span m 0) :=
++    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
++      (μ := volume) (f := fun (_ : ℝ) t ↦ weight m t)
++      (show Continuous (fun p : ℝ × ℝ ↦ weight m p.2) from (cont m).comp continuous_snd)
++      (a₀ := 0) (s := fun t : ℝ ↦ t) continuous_id
++  have eq : (fun p : ℝ × ℝ ↦ span m p.1 p.2) =
++      fun p ↦ span m 0 p.2 - span m 0 p.1 := by
++    funext p
++    exact eq_sub_iff_add_eq.mpr (by
++      rw [add_comm]
++      exact intervalIntegral.integral_add_adjacent_intervals
++        ((cont m).intervalIntegrable _ _) ((cont m).intervalIntegrable _ _))
++  rw [eq]
++  exact (c.comp continuous_snd).sub (c.comp continuous_fst)
++end
++end C19Pulse.Line.Enclose.Rules
++
++namespace C19Pulse.Line.Enclose.Rules
++open Set MeasureTheory
++noncomputable section
++
++theorem increasingWeight {m x y : ℝ} (hm : m ∈ Icc (0 : ℝ) (1 / 3))
++    (l : 0 ≤ x) (p : x < y) (u : y ≤ 0.1) : weight m x < weight m y := by
++  have h : m ∈ Icc (0 : ℝ) 1 := ⟨hm.1,by linarith [hm.2]⟩
++  have a : 0 < 1-y := by linarith
++  have b : 0 < 1-x := by linarith
++  have f : (2/3 : ℝ)*0.9*0.9*1.8 ≤ (1-m)*(1-y)*(1-x)*((1-y)+(1-x)) := by
++    have k : 2/3 ≤ 1-m := by linarith [hm.2]
++    gcongr <;> linarith
++  have sign : 0 < (1-m)*(1-y)*(1-x)*((1-y)+(1-x))-m := by linarith [hm.2]
++  have less : speedSqA m 1 (1-y) < speedSqA m 1 (1-x) := by
++    apply sub_pos.mp
++    rw [switch m 1 _ _ a b]
++    exact mul_pos (div_pos (mul_pos (by norm_num) (by linarith)) (mul_pos a b)) sign
++  obtain ⟨wx,ax⟩ := reciprocal h (show x ∈ Icc (0 : ℝ) 0.1 from ⟨l,p.le.trans u⟩)
++  obtain ⟨wy,ay⟩ := reciprocal h (show y ∈ Icc (0 : ℝ) 0.1 from ⟨l.trans p.le,u⟩)
++  have pos : 0 ≤ speedSqA m 1 (1-y) := by
++    by_contra! neg
++    linarith only [ay,mul_neg_of_pos_of_neg (pow_pos wy 2) neg]
++  by_contra! rev
++  have bad := lt_of_le_of_lt (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ wy.le rev 2) pos)
++    (mul_lt_mul_of_pos_left less (pow_pos wx 2))
++  linarith only [bad,ax,ay]
++
++theorem splitAge {m x y : ℝ} (hm : m ∈ Icc (0 : ℝ) (1 / 3))
++    (l : 0 < x) (p : x < y) (u : y ≤ 0.1) :
++    span m 0 x < x * weight m x ∧ (y-x) * weight m x < span m x y := by
++  have c : Continuous (fun _ : ℝ ↦ weight m x) := continuous_const
++  have q := p.le.trans u
+@@ -32,54 +240,109 @@
+-  · rw [div_le_div_iff₀ pos hy]
+-    exact mul_le_mul (by linarith) (by linarith) hy.le hx.le
+-  · rw [div_le_div_iff₀ hy v]
+-    exact mul_le_mul (by linarith) (by linarith) v.le (by linarith)
+-
+-theorem line_bounds (a b : Sample) (da db x y : ℝ)
+-    (u : 0 < frequency a-da) (v : 0 < frequency b-db)
+-    (ex : |x-frequency a| ≤ da) (ey : |y-frequency b| ≤ db) :
+-    (frequency a-da)/(frequency b+db) - 1 ≤ x/y-1 ∧
+-    x/y-1 ≤ (frequency a+da)/(frequency b-db) - 1 := by
+-  obtain ⟨h,k⟩ := ratio_bounds u v x y ex ey
+-  exact ⟨sub_le_sub_right h _,sub_le_sub_right k _⟩
+-
+-theorem distance_bounds (a b : Sample) (da db x y : ℝ)
+-    (u : 0 < power a-da) (v : 0 < power b-db)
+-    (ex : |x-power a| ≤ da) (ey : |y-power b| ≤ db) :
+-    Real.sqrt ((power a-da)/(power b+db)) ≤ Real.sqrt (x/y) ∧
+-    Real.sqrt (x/y) ≤ Real.sqrt ((power a+da)/(power b-db)) := by
+-  obtain ⟨h,k⟩ := ratio_bounds u v x y ex ey
+-  exact ⟨Real.sqrt_le_sqrt h,Real.sqrt_le_sqrt k⟩
+-
+-/-- Identifiability check. If the emitted line at each station is free,
+-    every positive transfer ratio fits a given observed positive frequency. -/
+-theorem unknown_line (b : Sample) (hb : valid b) (r : ℝ) (hr : 0 < r) :
+-    ∃ f : ℝ, 0 < f ∧ f / frequency b = r := by
+-  have k : 0 < frequency b := div_pos hb.2.1 hb.1
+-  exact ⟨r * frequency b,mul_pos hr k,mul_div_cancel_right₀ _ k.ne'⟩
+-
+-theorem unknown_luminosity (b : Sample) (hb : valid b) (d : ℝ) (hd : 0 < d) :
+-    ∃ L : ℝ, 0 < L ∧ L / d^2 = power b := by
+-  have k : 0 < power b := div_pos hb.2.2 hb.1
+-  exact ⟨power b * d^2,mul_pos k (by positivity),mul_div_cancel_right₀ _ (by positivity)⟩
+-
+-/-- A control pulse with resolved opposite color excludes a common
+-    strictly red interpretation if its error is smaller than that sign gap. -/
+-theorem sign_robust (z e x : ℝ) (u : z+e < 0) (v : |x-z| ≤ e) : x < 0 := by
+-  linarith [(abs_le.mp v).2]
+-
+-def bracket (a b : Sample) (zl zh dl dh : ℝ) :=
+-  valid a ∧ valid b ∧ zl < redshift a b ∧ redshift a b < zh ∧
+-  dl < distance a b ∧ distance a b < dh
+-
+-theorem by_squares (a b : Sample) (zl zh dl dh : ℝ) (x : valid a) (y : valid b)
+-    (zz : zl < redshift a b ∧ redshift a b < zh)
+-    (l : 0 ≤ dl) (p : 0 < dh)
+-    (lo : dl^2 < (a.energy*b.clock)/(b.energy*a.clock))
+-    (hi : (a.energy*b.clock)/(b.energy*a.clock) < dh^2) :
+-    bracket a b zl zh dl dh := by
+-  rw [← measured_distance_sq a b x y] at lo hi
+-  have u : 0 ≤ distance a b := Real.sqrt_nonneg _
+-  exact ⟨x,y,zz.1,zz.2,by nlinarith,by nlinarith⟩
+-
+-end
+-end LeanDarkEnergy.Station
++  · have r : 0 < ∫ t in (0 : ℝ)..x, weight m x - weight m t := by
++      apply intervalIntegral.integral_pos l (c.sub (cont m)).continuousOn
++      · intro t ht
++        rcases ht.2.eq_or_lt with h|h
++        · simp [h]
++        exact sub_nonneg.mpr (increasingWeight hm ht.1.le h q).le
++      exact ⟨0,⟨le_rfl,l.le⟩,sub_pos.mpr (increasingWeight hm le_rfl l q)⟩
++    rw [intervalIntegral.integral_sub (c.intervalIntegrable _ _) ((cont m).intervalIntegrable _ _),
++      intervalIntegral.integral_const,smul_eq_mul,sub_zero] at r
++    exact sub_pos.mp r
++  · have r : 0 < ∫ t in x..y, weight m t - weight m x := by
++      apply intervalIntegral.integral_pos p ((cont m).sub c).continuousOn
++      · intro t ht
++        exact sub_nonneg.mpr (increasingWeight hm l.le ht.1 (ht.2.trans u)).le
++      exact ⟨y,⟨p.le,le_rfl⟩,sub_pos.mpr (increasingWeight hm l.le p u)⟩
++    rw [intervalIntegral.integral_sub
++      ((cont m).intervalIntegrable _ _) (c.intervalIntegrable _ _),
++      intervalIntegral.integral_const,smul_eq_mul] at r
++    exact sub_pos.mp r
++
++/-- The one scale-free condition is necessary and sufficient. In this
++range it also gives positive and increasing finite expansion rates. -/
++theorem oneCondition {m x y d e : ℝ} (hm : m ∈ Icc (0 : ℝ) (1 / 3))
++    (l : 0 < x) (p : x < y) (u : y ≤ 0.1) (hd : 0 < d) (he : 0 < e) :
++    gap x y d e m = 0 ↔
++      (0 < (y-x)/e ∧ (y-x)/e < x/d) ∧
++      ∃ H, fitsBoth x y d e m H ∧
++        ∀ n G, n ∈ Icc (0 : ℝ) 1 → fitsBoth x y d e n G → n = m := by
++  have h : m ∈ Icc (0 : ℝ) 1 := ⟨hm.1,by linarith [hm.2]⟩
++  constructor
++  · intro z
++    have fit : fitsBoth x y d e m (span m 0 x/d) := by
++      refine ⟨div_pos (positive h le_rfl l (p.le.trans u)) hd,
++        (div_mul_cancel₀ _ hd.ne').symm,?_⟩
++      unfold gap at z
++      field_simp
++      linarith only [z]
++    refine ⟨⟨div_pos (sub_pos.mpr p) he,?_⟩,_,fit,fun _ _ hn g ↦ unique hn h l p u g fit⟩
++    obtain ⟨a,b⟩ := splitAge hm l p u
++    rw [div_lt_div_iff₀ he hd]
++    apply lt_of_mul_lt_mul_left _ (show 0 ≤ weight m x from
++      (reciprocal h ⟨l.le,p.le.trans u⟩).1.le)
++    unfold gap at z
++    linarith only [mul_lt_mul_of_pos_right a he,mul_lt_mul_of_pos_right b hd,z]
++  · rintro ⟨_,H,⟨_,a,b⟩,_⟩
++    rw [gap,a,b]
++    ring
++end
++end C19Pulse.Line.Enclose.Rules
++
++namespace C19Pulse.Line.Enclose.Rules
++open Set MeasureTheory
++noncomputable section
++
++private theorem meanBounds {a b : ℝ} (l : 0 ≤ a) (ab : a < b) (u : b ≤ 0.1) :
++    b-a < span (6 / 19) a b ∧ span (6 / 19) a b < (b-a)*(20/19) := by
++  have hm : (6/19 : ℝ) ∈ Icc (0 : ℝ) (1 / 3) := by constructor <;> norm_num
++  have zero : weight (6 / 19) 0 = 1 := by norm_num [weight,den]
++  have top : weight (6 / 19) 0.1 < 20/19 := by
++    rw [weight,Real.sqrt_lt' (by norm_num)]
++    norm_num [den]
++  have lo (t : ℝ) (h : t ∈ Ioc a b) : 1 < weight (6 / 19) t := by
++    rw [← zero]
++    exact increasingWeight hm le_rfl (l.trans_lt h.1) (h.2.trans u)
++  have hi (t : ℝ) (h : t ∈ Icc a b) : weight (6 / 19) t < 20/19 := by
++    rcases (h.2.trans u).eq_or_lt with e|e
++    · exact e.symm ▸ top
++    exact (increasingWeight hm (l.trans h.1) e le_rfl).trans top
++  have c (v : ℝ) : Continuous (fun _ : ℝ ↦ v) := continuous_const
++  constructor
++  · have p : 0 < ∫ t in a..b, weight (6 / 19) t - 1 := by
++      apply intervalIntegral.integral_pos ab ((cont _).sub (c 1)).continuousOn
++      · exact fun t h ↦ sub_nonneg.mpr (lo t h).le
++      exact ⟨b,⟨ab.le,le_rfl⟩,sub_pos.mpr (lo b ⟨ab,le_rfl⟩)⟩
++    rw [intervalIntegral.integral_sub
++      ((cont _).intervalIntegrable _ _) ((c 1).intervalIntegrable _ _),
++      intervalIntegral.integral_const,smul_eq_mul,mul_one] at p
++    exact sub_pos.mp p
++  · have p : 0 < ∫ t in a..b, 20/19 - weight (6 / 19) t := by
++      apply intervalIntegral.integral_pos ab ((c _).sub (cont _)).continuousOn
++      · exact fun t h ↦ sub_nonneg.mpr (hi t ⟨h.1.le,h.2⟩).le
++      exact ⟨b,⟨ab.le,le_rfl⟩,sub_pos.mpr (hi b ⟨ab.le,le_rfl⟩)⟩
++    rw [intervalIntegral.integral_sub
++      ((c _).intervalIntegrable _ _) ((cont _).intervalIntegrable _ _),
++      intervalIntegral.integral_const,smul_eq_mul] at p
++    exact sub_pos.mp p
++
++/-- Algebraic endpoint tests. For any positive independent ages the
++earlier mean rate has to be strictly between 95% and 100% of the recent
++one for an exact 6/19 fit in this band. -/
++theorem rateSigns {x y d e : ℝ} (hx : 0 < x) (xy : x < y) (uy : y ≤ 0.1)
++    (hd : 0 < d) (he : 0 < e) :
++    (20 * d * (y-x) ≤ 19 * e * x → 0 < gap x y d e (6 / 19)) ∧
++    (e*x ≤ d*(y-x) → gap x y d e (6 / 19) < 0) := by
++  constructor
++  · intro h
++    have a := (meanBounds le_rfl hx (xy.le.trans uy)).1
++    have b := (meanBounds hx.le xy uy).2
++    unfold gap
++    linarith only [h,mul_lt_mul_of_pos_left a he,mul_lt_mul_of_pos_left b hd]
++  · intro h
++    have hm : (6/19 : ℝ) ∈ Icc (0 : ℝ) (1 / 3) := by constructor <;> norm_num
++    obtain ⟨a,b⟩ := splitAge hm hx xy uy
++    have w := (reciprocal (m:=6/19) (by constructor <;> norm_num) ⟨hx.le,xy.le.trans uy⟩).1
++    unfold gap
++    linarith only [mul_le_mul_of_nonneg_right h w.le,mul_lt_mul_of_pos_left a he,
++      mul_lt_mul_of_pos_left b hd]
++end
++end C19Pulse.Line.Enclose.Rules
+--- a/LeanPool/C19Pulse/Launch.lean
++++ b/LeanPool/C19Pulse/Launch.lean
+@@ -1,14 +1,20 @@
+-import LeanDarkEnergy.StationBalance
+-
+-namespace LeanDarkEnergy.Station
+-open LeanDarkEnergy.V37Substrate LeanDarkEnergy.QuarterCell
+-open LeanDarkEnergy.NonuniformBudget LeanDarkEnergy.RelaxationSplit
+-open LeanDarkEnergy.SpatialRelease LeanDarkEnergy.IntervalCapacity
+-open LeanDarkEnergy.PreparedSplit LeanDarkEnergy.CapacityBridge
+-open LeanDarkEnergy.CarrierCapacity LeanDarkEnergy.SlowRelease
+-open LeanDarkEnergy.FlatZoom LeanDarkEnergy.FaceNeighborhood
+-open LeanDarkEnergy.FaceFamily LeanDarkEnergy.TransportSplit
+-open LeanDarkEnergy.PsiPhaseCurrent LeanDarkEnergy.BlochCarrierReduction
+-open LeanDarkEnergy.FiniteHistory LeanDarkEnergy.EdgeEvolution
+-open LeanDarkEnergy.RelaxationWindow (History)
+-open Filter Topology
++/-
++Copyright (c) 2026 Greg D. Partin. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Greg D. Partin
++-/
++module
++
++public import LeanPool.C19Pulse.Fields
++public import LeanPool.C19Pulse.Inference
++
++/-! # Finite pulses and free preparation -/
++
++@[expose] public section
++
++/-! Ratios for the two leading phases. The parameter is the common
++material preparation, not an age, frequency or cosmological fraction. -/
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
+@@ -16,21 +22,82 @@
+-open LeanDarkEnergy.Regional LeanDarkEnergy.PopulationBound LeanDarkEnergy.Stored
+-open LeanDarkEnergy.EnergyTransfer LeanDarkEnergy.GeometryAudit
+-open LeanDarkEnergy.Slab
+-open scoped Classical
+-open Complex (normSq)
+-
+-def inject (p a : Layer) (s : ℝ) : Layer where
+-  psi i j := p.psi i j + (s:ℂ)*a.psi i j
+-  chi i j := p.chi i j + (s:ℂ)*a.chi i j
+-
+-def prepare (p a : Pair) (s : ℝ) : Pair := (inject p.1 a.1 s,inject p.2 a.2 s)
+-
+-def apparatus (clock : Site → ℂ) (wave : Site → ℂ) : Layer where
+-  psi i := ![clock i,0,0]
+-  chi i := ![0,((wave i).re:ℂ),((wave i).im:ℂ)]
+-
+-theorem optical_seed (q : Layer) (clock wave : Site → ℂ) (s : ℝ) (i : Site) :
+-    detector (inject q (apparatus clock wave) s) i =
+-    (beat (q.psi i) + (s:ℂ) * q.psi i 1 * star (clock i),
+-     helix (q.chi i) + (s:ℂ)*wave i) := by
+-  simp [detector,port,beat,helix,inject,apparatus,Complex.mul_re]
++
++/-- The fixed time step of the pulse construction. -/
++def dt : ℝ := Real.sqrt (1/12)
++/-- The positive increment contributed by the radial term at each pulse step. -/
++def deltaW : ℝ := 361 / 12500
++/-- The incident line coefficient used to normalize the pulse phase. -/
++def amp : ℝ := 25 * deltaW
++/-- The material contribution that reduces the pulse coefficient at amplitude `p`. -/
++def drag (p : ℝ) := (3+24/361)*p^2/12
++/-- The line coefficient after accumulating `n` radial increments and subtracting the material
++contribution. -/
++def boost (p : ℝ) (n : ℕ) := amp + n*deltaW - drag p
++/-- The optical phase increment for a given real line coefficient. -/
++def phase (x : ℝ) := Real.arctan (amp / x)
++/-- The fractional decrease in optical phase after `n` pulse steps at amplitude `p`. -/
++def loss (p : ℝ) (n : ℕ) := 1 - phase (boost p n) / phase amp
++/-- The closed interval of material amplitudes used in the estimates. -/
++def domain := Icc (1/16 : ℝ) (1 / 3)
++
++theorem stepSq : (dt : ℂ)^2 = 1/12 := by
++  rw [← Complex.ofReal_pow,dt,Real.sq_sqrt (by norm_num)]
++  norm_num
++
++theorem bounds {p : ℝ} (hp : p ∈ domain) :
++    0 < p ∧ 0 < drag p ∧ drag p < deltaW ∧
++    7/10 < amp ∧ amp < boost p 2 ∧ boost p 2 < boost p 4 ∧ boost p 4 < 21/25 := by
++  have a := hp.1
++  have b := hp.2
++  have r := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1/16) a 2
++  have s := pow_le_pow_left₀ ((by norm_num : (0 : ℝ) ≤ 1/16).trans a) b 2
++  norm_num [boost,amp,deltaW,drag]
++  and_intros <;> nlinarith
++
++theorem phaseDiff {x y : ℝ} (hx : 0 < x) (xy : x ≤ y) :
++    phase x - phase y = Real.arctan (amp*(y-x)/(x*y+amp^2)) := by
++  have hy := hx.trans_le xy
++  have ap : 0 < amp := by norm_num [amp,deltaW]
++  have h : amp/x * -(amp/y) < 1 :=
++    lt_of_le_of_lt (mul_nonpos_of_nonneg_of_nonpos (by positivity)
++      (by simp only [Left.neg_nonpos_iff]; positivity)) zero_lt_one
++  rw [phase,phase,sub_eq_add_neg,← Real.arctan_neg,Real.arctan_add h]
++  congr 1
++  rw [div_eq_div_iff (by linarith : 1-amp/x * -(amp/y) ≠ 0) (by positivity)]
++  field_simp
++  ring
++
++theorem base : phase amp = Real.pi/4 := by
++  rw [phase,div_self (by norm_num [amp,deltaW]),Real.arctan_one]
++
++theorem colors {p : ℝ} (hp : p ∈ domain) :
++    0 < loss p 2 ∧ loss p 2 < loss p 4 ∧ loss p 4 ≤ 0.1 := by
++  obtain ⟨_,d,_,c,a,b,_⟩ := bounds hp
++  have l : 0 < amp := by linarith
++  have h : 0 < phase amp := by rw [base]; positivity
++  have dec {u v : ℝ} (pu : 0 < u) (lt : u < v) : phase v < phase u :=
++    Real.arctan_strictMono (div_lt_div_of_pos_left l pu lt)
++  unfold loss
++  refine ⟨sub_pos.mpr ((div_lt_one h).mpr (dec l a)),
++    sub_lt_sub_left ((div_lt_div_iff_of_pos_right h).mpr (dec (l.trans a) b)) _,?_⟩
++  have s := phaseDiff l (a.trans b).le
++  have u : amp*(boost p 4-amp)/(amp*boost p 4+amp^2) < 3/40 := by
++    rw [div_lt_iff₀ (by have := l.trans (a.trans b); positivity)]
++    unfold boost amp deltaW
++    push_cast
++    linarith
++  have ar := Real.arctan_strictMono u
++  have pi := Real.pi_gt_three
++  rw [sub_le_comm,le_div_iff₀ h]
++  linarith only [base,s,ar,Real.arctan_le_self (by norm_num : (0 : ℝ) ≤ 3/40),pi]
++
++theorem rateEnds :
++    loss (1 / 3) 2 ≤ loss (1 / 3) 4 - loss (1 / 3) 2 ∧
++    20*(loss (1 / 16) 4 - loss (1 / 16) 2) ≤ 19*loss (1 / 16) 2 := by
++  have ap : 0 < amp := by norm_num [amp,deltaW]
++  have bp : 0 < phase amp := by rw [base]; positivity
++  have one (p : ℝ) (x : amp < boost p 2) : loss p 2 =
++      Real.arctan (amp*(boost p 2-amp)/(amp*boost p 2+amp^2)) / phase amp := by
++    rw [← phaseDiff ap x.le,sub_div,div_self bp.ne',loss]
++  have two (p : ℝ) (x : 0 < boost p 2) (y : boost p 2 < boost p 4) :
++      loss p 4 - loss p 2 =
++      Real.arctan (amp*(boost p 4-boost p 2)/(boost p 2*boost p 4+amp^2)) / phase amp := by
++    rw [← phaseDiff x y.le,sub_div,loss,loss]; ring
+@@ -37,0 +105,236 @@
++  · obtain ⟨_,_,_,_,x,y,_⟩ := bounds (p:=1/3) (by constructor <;> norm_num)
++    rw [two _ (ap.trans x) y,one _ x,div_le_div_iff_of_pos_right bp,Real.arctan_le_arctan_iff]
++    norm_num [boost,drag,amp,deltaW]
++  · obtain ⟨_,_,_,_,x,y,_⟩ := bounds (p:=1/16) (by constructor <;> norm_num)
++    rw [two _ (ap.trans x) y,one _ x,← mul_div_assoc,← mul_div_assoc,div_le_div_iff_of_pos_right bp]
++    have aux {u v : ℝ} (l : 0 < u) (r : u < 1/20) (s : 0 < v)
++        (k : 20*v*(1002/1000) ≤ 19*u) :
++        20*Real.arctan v ≤ 19*Real.arctan u := by
++      have h := Real.sin_le (Real.arctan_pos.mpr l).le
++      rw [Real.sin_arctan] at h
++      have a : Real.sqrt (1+u^2) < 1002/1000 := by
++        rw [Real.sqrt_lt' (by norm_num)]
++        nlinarith
++      have b := (div_lt_div_of_pos_left l (by positivity) a).trans_le h
++      linarith only [k,b,Real.arctan_le_self s.le]
++    apply aux <;> norm_num [boost,drag,amp,deltaW]
++
++/-- A single material preparation works for any common positive
++clock unit on the two equal age intervals. -/
++theorem selectLoad :
++    ∃ p ∈ domain, ∀ d : ℝ, 0 < d → gap (loss p 2) (loss p 4) d d (6 / 19) = 0 := by
++  have cont (n : ℕ) (hn : n = 2 ∨ n = 4) : ContinuousOn (fun p ↦ loss p n) domain := by
++    have bn : Continuous (fun p ↦ boost p n) := by unfold boost drag; fun_prop
++    have pos (p) (hp : p ∈ domain) : boost p n ≠ 0 := by
++      obtain ⟨_,_,_,h,u,v,_⟩ := bounds hp
++      rcases hn with rfl|rfl <;> linarith
++    exact continuousOn_const.sub ((Real.continuous_arctan.comp_continuousOn
++      (continuousOn_const.div bn.continuousOn pos)).div_const (phase amp))
++  let G := fun p ↦ gap (loss p 2) (loss p 4) 1 1 (6 / 19)
++  have a := cont 2 (Or.inl rfl)
++  have b := cont 4 (Or.inr rfl)
++  have cg : ContinuousOn (fun p ↦ -G p) domain := by
++    have r : ContinuousOn (fun p ↦ span (6 / 19) 0 (loss p 2)) domain :=
++      (spanEndpoints _).comp_continuousOn (continuousOn_const.prodMk a)
++    have t : ContinuousOn (fun p ↦ span (6 / 19) (loss p 2) (loss p 4)) domain :=
++      (spanEndpoints _).comp_continuousOn (a.prodMk b)
++    exact ((continuousOn_const.mul r).sub (continuousOn_const.mul t)).neg
++  obtain ⟨x,y,z⟩ := colors (p:=1/16) (by constructor <;> norm_num)
++  obtain ⟨u,v,w⟩ := colors (p:=1/3) (by constructor <;> norm_num)
++  have l : 0 < G (1 / 16) :=
++    (rateSigns x y z one_pos one_pos).1 (by linarith only [rateEnds.2])
++  have r : G (1 / 3) < 0 :=
++    (rateSigns u v w one_pos one_pos).2 (by linarith only [rateEnds.1])
++  obtain ⟨p,h,e⟩ := intermediate_value_Icc (by norm_num : (1/16 : ℝ) ≤ 1/3) cg
++    (show (0 : ℝ) ∈ Icc (-G (1 / 16)) (-G (1 / 3)) from ⟨neg_nonpos.mpr l.le,neg_nonneg.mpr r.le⟩)
++  refine ⟨p,h,fun d _ ↦ ?_⟩
++  have eq := neg_eq_zero.mp e
++  unfold G gap at eq
++  unfold gap
++  linear_combination d*eq
++
++end
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++/- All events are prepared on just two global layers. Algebraic inversion
++and finite dependence let us specify disjoint patches at different epochs. -/
++/-- Consecutive circular-sector amplitude layers, with the earlier layer first. -/
++abbrev Block := Amplitudes × Amplitudes
++/-- The four circular-sector amplitudes at a single site. -/
++structure Point where
++  /-- The axial component of psi at the site. -/
++  a : ℂ
++  /-- The circular transverse amplitude of psi at the site. -/
++  b : ℂ
++  /-- The axial component of chi at the site. -/
++  r : ℂ
++  /-- The circular transverse amplitude of chi at the site. -/
++  z : ℂ
++
++/-- The four circular-sector amplitudes of a layer at a chosen site. -/
++def get (q : Amplitudes) (i : ℤ) : Point := ⟨q.a i,q.b i,q.r i,q.z i⟩
++/-- A spatial amplitude layer assembled from the local state at each site. -/
++def layer (v : ℤ → Point) : Amplitudes := ⟨fun i ↦ (v i).a,fun i ↦ (v i).b,
++  fun i ↦ (v i).r,fun i ↦ (v i).z⟩
++/-- The local states of both layers at one site, ordered from earlier to later. -/
++def pair (P : Block) (i : ℤ) := (get P.1 i, get P.2 i)
++/-- A two-layer state assembled by taking each site's values from its assigned block. -/
++def stitch (f : ℤ → Block) : Block :=
++  (layer (fun i ↦ get (f i).1 i),layer (fun i ↦ get (f i).2 i))
++/-- The forward update on a block of consecutive layers. -/
++def step (P : Block) : Block := (P.2,next dt P.1 P.2)
++/-- The block reached after `n` forward updates. -/
++def run (P : Block) (n : ℕ) := step^[n] P
++/-- The backward update on a block, using the same time-symmetric difference equation. -/
++def back (P : Block) : Block := (next dt P.2 P.1,P.1)
++/-- The block reached after `a` backward updates. -/
++def seed (P : Block) (a : ℕ) := back^[a] P
++
++theorem succ (P : Block) (n : ℕ) : run P (n + 1) = step (run P n) :=
++  Function.iterate_succ_apply' _ _ _
++theorem later (P : Block) (a b : ℕ) : run P (a+b) = run (run P a) b := by
++  rw [Nat.add_comm,run,Function.iterate_add_apply]; rfl
++
++theorem undo (P : Block) : step (back P) = P := by
++  rcases P with ⟨q,u⟩
++  have h : next dt (next dt u q) q = u := by
++    have extA {v w : Amplitudes} (a : v.a=w.a) (b : v.b=w.b)
++        (r : v.r=w.r) (z : v.z=w.z) : v=w := by cases v; cases w; simp_all only
++    apply extA <;> funext i <;> simp only [next,advance] <;> ring
++  exact Prod.ext rfl h
++
++theorem restore (P : Block) (n : ℕ) : run (seed P n) n = P := by
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    unfold seed run at *
++    rw [Function.iterate_succ_apply' back,Function.iterate_succ_apply step,undo]
++    exact ih
++
++/-- The full vector-field history obtained by advancing the amplitude block. -/
++def history (P : Block) : WaveHistory := fun t ↦ (fields (run P t).1,fields (run P t).2)
++theorem free (P : Block) : Clump.Free axial dt (history P) := by
++  intro t
++  rw [history,succ,history,closed]
++  rfl
++
++/-- Two blocks have the same four amplitudes in both layers at the specified site. -/
++def matchAt (P Q : Block) (i : ℤ) := pair P i = pair Q i
++theorem matchStep {P Q : Block} (i : ℤ)
++    (h : ∀ j, i - 1 ≤ j → j ≤ i + 1 → matchAt P Q j) :
++    matchAt (step P) (step Q) i := by
++  have e (j) (l : i - 1 ≤ j) (u : j ≤ i + 1) := h j l u
++  have a := e i (by omega) (by omega)
++  have b := e (i - 1) le_rfl (by omega)
++  have c := e (i + 1) (by omega) le_rfl
++  simp only [matchAt,pair,get,Prod.mk.injEq,Point.mk.injEq] at a b c
++  obtain ⟨⟨pa,pb,pr,pz⟩,⟨qa,qb,qr,qz⟩⟩ := a
++  obtain ⟨_,⟨la,lb,lr,lz⟩⟩ := b
++  obtain ⟨_,⟨ra,rb,rr,rz⟩⟩ := c
++  simp only [matchAt,pair,step,get,next,bond,det,localS,loadTerm,radialCoefficient,fields,
++    pa,pb,pr,pz,qa,qb,qr,qz,la,lb,lr,lz,ra,rb,rr,rz]
++
++theorem cone (P Q : Block) (n : ℕ) (i : ℤ)
++    (h : ∀ j : ℤ, i-n ≤ j → j ≤ i+n → matchAt P Q j) :
++    matchAt (run P n) (run Q n) i := by
++  induction n generalizing i with
++  | zero => exact h i (by omega) (by omega)
++  | succ n ih =>
++    rw [succ,succ]
++    apply matchStep
++    intro j l u
++    exact ih j (fun k a b ↦ h k (by omega) (by omega))
++
++theorem atPatch {f : ℤ → Block} {P : Block} {a n : ℕ} {i : ℤ}
++    (h : ∀ j : ℤ, i-(↑(a+n) : ℤ) ≤ j → j ≤ i+↑(a+n) → f j = seed P a) :
++    matchAt (run (stitch f) (a+n)) (run P n) i := by
++  have s := cone (stitch f) (seed P a) (a+n) i (by
++    intro j l u
++    change pair (f j) j = pair (seed P a) j
++    rw [h j l u])
++  rwa [later (seed P a),restore] at s
++
++end
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++/-- The chi amplitude at the pulse front with phase tag `T`. -/
++def Z (T : ℂ) := (Real.sqrt (722/5) : ℂ) * T
++/-- The chi amplitude directly behind the pulse front with real line coefficient `v`. -/
++def tailZ (T : ℂ) (v : ℝ) := ((v : ℂ) - Complex.I * amp) * Z T
++/-- The real coefficient in the transverse psi update at a prepared pulse head. -/
++def B (p : ℝ) := (3*p^2+1444/5)/12-3
++/-- The coefficient in the axial psi update at the pulse head, including its cross-area
++correction. -/
++def A (p : ℝ) := B p + 4/361*(722/5)
++/-- The clock phase increment at a pulse head prepared with amplitude `p`. -/
++def clk (p : ℝ) := Real.arctan (1/B p)
++/-- The next axial psi amplitude at the prepared pulse head. -/
++def ac (p : ℝ) : ℂ := -(A p : ℂ)*p
++/-- The next transverse psi amplitude for the head coefficient and phase factor `T`. -/
++def bc (p : ℝ) (T : ℂ) : ℂ := -((B p : ℂ)+Complex.I)*((p : ℂ)*T)
++/-- The prior axial chi amplitude chosen to make the outgoing cross-area determinant vanish. -/
++def beforeR (p : ℝ) (T : ℂ) :=
++  4/361*Z T*p*star ((p : ℂ)*1) - tailZ T amp*ac p/bc p 1
++/-- The prior transverse chi amplitude chosen to give the outgoing incident line coefficient. -/
++def beforeZ (p : ℝ) (T : ℂ) := ((deltaW-drag p : ℝ) : ℂ)*Z T - tailZ T amp
++
++theorem Zsize {T : ℂ} (u : Complex.normSq T = 1) :
++    Complex.normSq (Z T) = 722/5 := by
++  rw [Z,map_mul,u,mul_one,Complex.normSq_ofReal,← sq,Real.sq_sqrt (by norm_num)]
++
++theorem siteLoad (p : ℝ) {T : ℂ} (u : Complex.normSq T = 1) :
++    density (vec p ((p : ℂ)*T)) = 3*p^2 ∧
++    density (vec 0 (Z T)) = 1444/5 := by
++  rw [Rising.densityVec,Rising.densityVec,map_mul,u,Zsize u,Complex.normSq_ofReal]
++  constructor <;> simp <;> ring
++
++/-- The two moving transverse samples share the same native load law
++at launch, in transit (p=0), and at the receiver. -/
++structure Head (P : Block) (i : ℤ) (T : ℂ) (p : ℝ) : Prop where
++  oldA : P.1.a i = -(p : ℂ)
++  oldB : P.1.b i = (-1+Complex.I)*((p : ℂ)*1)
++  a : P.2.a i = p
++  b : P.2.b i = (p : ℂ)*1
++  r : P.2.r i = 0
++  z : P.2.z i = Z T
++  left : det P.2 (i - 1) = 0
++  right : det P.2 (i + 1) = 0
++  before : P.2.z (i + 1) = 0
++
++namespace Head
++variable {P : Block} {i : ℤ} {T : ℂ} {p : ℝ} (h : Head P i T p)
++include h
++
++theorem area : bond (det P.2) i = -12*Z T*p := by
++  rw [bond,h.left,h.right,det,h.a,h.r,h.z]
++  ring
++
++theorem coefficients (u : Complex.normSq T = 1) :
++    localS (fields P.2) i = 3*p^2+1444/5 ∧
++    loadTerm (fields P.2) i = 3*p^2 - 12*deltaW := by
++  simp only [localS,loadTerm,radialCoefficient,fields,h.a,h.b,h.r,h.z,
++    (siteLoad p (T:=1) (by simp)).1,(siteLoad p u).2,deltaW,chi0]
++  exact ⟨trivial, by ring⟩
++
++theorem clock (u : Complex.normSq T = 1) :
++    (step P).2.a i = ac p ∧ (step P).2.b i = bc p 1 := by
++  have z : Z T * star (Z T) = (722/5 : ℂ) := by
++    rw [mul_comm,Complex.star_def,← Complex.normSq_eq_conj_mul_self,Zsize u]
++    norm_num
++  simp only [step,next,advance,h.area,(h.coefficients u).1,h.a,h.b,h.r,h.z,h.oldA,h.oldB,
++    stepSq,star_zero,ac,bc,A,B,strength,chi0]
++  push_cast
++  constructor
++  · linear_combination (-4/361*(p : ℂ))*z
+@@ -39,25 +342,27 @@
+-  · apply Complex.ext <;> simp [Complex.mul_re,Complex.mul_im]
+-
+-/-- The apparatus lives in the two initial layers. No source occurs in the recurrence. -/
+-theorem on_same_history (N : ℕ) (hn : 128 ≤ N) :
+-    ∃ p, prepared p ∧ resolved p N ∧ ∀ a : Pair, ∃ s : ℝ, 0 < s ∧
+-    let q := prepare p a s
+-    Clump.Free grid tick (runFrom q) ∧ viable N q ∧ 0 < surplus N q ∧
+-    different N q ∧
+-    ∀ n ≤ N, ∀ i : Site, ∃ t : ℝ,
+-      weakFraction (runFrom q n).2 i t = 13/19 := by
+-  obtain ⟨p,h,k,r,hr,v⟩ := robust_window N hn
+-  refine ⟨p,h,k,fun a => ?_⟩
+-  have sm : smoothPair (prepare p a) := by
+-    constructor <;> constructor <;> intro i j <;> simp only [prepare,inject] <;> fun_prop
+-  have start : prepare p a 0 = p := by
+-    rcases p with ⟨⟨_,_⟩,⟨_,_⟩⟩
+-    simp [prepare,inject]
+-  have e := (v _ sm start).filter_mono (nhdsWithin_le_nhds : 𝓝[>] (0:ℝ) ≤ 𝓝 0)
+-  obtain ⟨s,⟨good,u,w⟩,pos⟩ := (e.and self_mem_nhdsWithin).exists
+-  have b := mul_nonneg hr.le (abs_nonneg (whole (prepare p a s)))
+-  refine ⟨s,pos,free_from _,good,b.trans_lt u,sub_ne_zero.mp (abs_pos.mp (b.trans_lt w)),?_⟩
+-  intro n le i
+-  obtain ⟨l,cl⟩ := classification _ _ good n le i
+-  obtain ⟨t,j,f⟩ := exists_between l
+-  exact ⟨t,cl t j f⟩
++
++theorem following (u : Complex.normSq T = 1) :
++    (step P).2.z i = P.2.z (i - 1) - P.1.z i + ((deltaW-drag p : ℝ) : ℂ)*Z T := by
++  simp only [step,next,advance,h.area,(h.coefficients u).2,h.a,stepSq,strength,chi0]
++  rw [bond,h.z,h.before,Complex.star_def,Complex.conj_ofReal,drag]
++  push_cast
++  ring
++
++theorem rear (hp : 0 < p) (u : Complex.normSq T = 1)
++    (r : P.1.r i = beforeR p T) (l : P.2.r (i - 1) = 0) (v : P.2.r (i + 1) = 0)
++    (z : (step P).2.z i = tailZ T amp) :
++    det (step P).2 i = 0 := by
++  have nz : (1 : ℂ) ≠ 0 := one_ne_zero
++  have ne : bc p 1 ≠ 0 := by
++    have k : (B p : ℂ)+Complex.I ≠ 0 := by
++      intro e
++      have := congrArg Complex.im e
++      simp at this
++    exact mul_ne_zero (neg_ne_zero.mpr k) (mul_ne_zero (by exact_mod_cast hp.ne') nz)
++  have f : (step P).2.r i = tailZ T amp*ac p/bc p 1 := by
++    simp only [step,next,advance,h.area,h.b,h.r,stepSq,r,beforeR,strength,chi0]
++    rw [bond,h.r,l,v]
++    push_cast
++    ring
++  rw [det,f,(h.clock u).1,(h.clock u).2,z,div_mul_cancel₀ _ ne,sub_self]
++
++end Head
+@@ -66 +371,223 @@
+-end LeanDarkEnergy.Station
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++/-- The axial and circular transverse amplitudes of psi at one site. -/
++abbrev Dial := ℂ × ℂ
++/-- The local psi amplitudes at two consecutive times. -/
++abbrev Device := Dial × Dial
++/-- The two-layer local psi state read from the block at site `j`. -/
++def psi (P : Block) (j : ℤ) : Device :=
++  ((P.1.a j,P.1.b j),(P.2.a j,P.2.b j))
++/-- The centered local psi update when chi vanishes. -/
++def motion (u v : Dial) : Dial :=
++  let m := (density (vec v.1 v.2) : ℂ)
++  (advance dt u.1 v.1 (-m*v.1),advance dt u.2 v.2 (-m*v.2))
++/-- The forward update of the two-layer local psi state. -/
++def tick (d : Device) : Device := (d.2,motion d.1 d.2)
++/-- The backward update of the two-layer local psi state. -/
++def prior (d : Device) : Device := (motion d.2 d.1,d.1)
++/-- The two-layer psi state prepared for a phase tag and material amplitude. -/
++def face (T : ℂ) (p : ℝ) : Device :=
++  ((-p,(-1+Complex.I)*((p : ℂ)*T)),(p,(p : ℂ)*T))
++
++theorem rewind (d : Device) (n : ℕ) :
++    tick^[n] (prior^[n] d) = d := by
++  have inv (v : Device) : tick (prior v) = v := by
++    rcases v with ⟨⟨a,b⟩,c,e⟩
++    simp only [tick,prior,motion,advance,Prod.mk.injEq]
++    and_intros <;> first | trivial | ring
++  induction n with
++  | zero => rfl
++  | succ n ih =>
++    rw [Function.iterate_succ_apply' prior,Function.iterate_succ_apply tick,inv,ih]
++
++theorem emptyDial (n : ℕ) : tick^[n] 0 = 0 := by
++  have t : tick 0 = 0 := by
++    change tick ((0,0),(0,0)) = ((0,0),(0,0))
++    simp [tick,motion,advance]
++  exact Function.iterate_fixed t _
++
++/-- Both chi amplitudes vanish at the given site in both time layers. -/
++def quiet (P : Block) (j : ℤ) :=
++  P.1.r j = 0 ∧ P.1.z j = 0 ∧ P.2.r j = 0 ∧ P.2.z j = 0
++
++theorem blankTick {P : Block} {j : ℤ} (b : quiet P j) :
++    psi (step P) j = tick (psi P j) := by
++  have m : localS (fields P.2) j = density (vec (P.2.a j) (P.2.b j)) := by
++    simp [localS,fields,b.2.2.1,b.2.2.2,Rising.densityVec]
++  simp [psi,step,tick,motion,next,m,b.2.2.1,b.2.2.2]
++
++theorem blankStep {P : Block} {j : ℤ} (b : quiet P j)
++    (r : P.2.r (j - 1) = 0) (e : quiet P (j + 1))
++    (cut : det P.2 (j - 1) = 0 ∨ psi P j = 0) :
++    (step P).2.r j = 0 ∧ (step P).2.z j = P.2.z (j - 1) := by
++  have here : det P.2 j = 0 := by simp [det,b.2.2.1,b.2.2.2]
++  have there : det P.2 (j + 1) = 0 := by simp [det,e.2.2.1,e.2.2.2]
++  obtain ⟨orj,ozj,rj,zj⟩ := b
++  have h : bond (det P.2) j = 0 ∨ P.2.a j = 0 ∧ P.2.b j = 0 := by
++    rcases cut with l|l
++    · left; simp [bond,l,here,there]
++    · right; exact ⟨congrArg (fun t : Device ↦ t.2.1) l,congrArg (fun t : Device ↦ t.2.2) l⟩
++  simp only [step,next,advance,stepSq,orj,ozj,rj,zj]
++  rcases h with h|⟨a,c⟩
++  · rw [h]
++    simp [bond,r,rj,zj,e.2.2.1,e.2.2.2]
++    ring
++  · simp [a,c,bond,r,rj,zj,e.2.2.1,e.2.2.2]
++    ring
++
++/-- The pulse has tag `T` at site `i`, with vanishing chi in both layers ahead of it. -/
++def tagAt (P : Block) (i : ℤ) (T : ℂ) : Prop :=
++  P.2.r i = 0 ∧ P.2.z i = Z T ∧ ∀ j, i < j → quiet P j
++/-- The tagged pulse front and its rear data, including the line coefficient and zero rear
++determinant. -/
++def strikes (P : Block) (i : ℤ) (T : ℂ) (L : ℝ) : Prop :=
++  tagAt P i T ∧ P.1.z i = 0 ∧ det P.2 (i - 1) = 0 ∧ P.2.z (i - 1) = tailZ T L
++
++theorem moves {P : Block} {i : ℤ} {T : ℂ} {L : ℝ}
++    (h : tagAt P i T) (cut : det P.2 i = 0 ∨ psi P (i + 1) = 0)
++    (w : det (step P).2 i = 0) (k : (step P).2.z i = tailZ T L) :
++    strikes (step P) (i + 1) T L ∧
++    ∀ j, i + 1 ≤ j → psi (step P) j = tick (psi P j) := by
++  have v := h.2.2 (i + 1) (by omega)
++  have f := blankStep v (by rw [add_sub_cancel_right]; exact h.1)
++    (h.2.2 _ (by omega)) (by rw [add_sub_cancel_right]; exact cut)
++  rw [add_sub_cancel_right,h.2.1] at f
++  refine ⟨⟨⟨f.1,f.2,?_⟩,v.2.2.2,by rwa [add_sub_cancel_right],by rwa [add_sub_cancel_right]⟩,
++    fun j hj ↦ blankTick (h.2.2 j (by omega))⟩
++  intro j l
++  have a := h.2.2 j (by omega)
++  have b := h.2.2 (j - 1) (by omega)
++  have e := blankStep a b.2.2.1 (h.2.2 _ (by omega))
++    (Or.inl (by simp [det,b.2.2.1,b.2.2.2]))
++  exact ⟨a.2.2.1,a.2.2.2,e.1,e.2.trans b.2.2.2⟩
++
++theorem contact {P : Block} {i : ℤ} {T : ℂ} {L p : ℝ} (u : Complex.normSq T = 1)
++    (h : strikes P i T L) (e : psi P i = face 1 p) :
++    Head P i T p ∧ (step P).2.z i = tailZ T (L+deltaW-drag p) := by
++  obtain ⟨⟨a,b⟩,c,d⟩ := (show
++    (P.1.a i = -(p : ℂ) ∧ P.1.b i = (-1+Complex.I)*((p : ℂ)*1)) ∧
++    P.2.a i = p ∧ P.2.b i = (p : ℂ)*1 from by simpa only [psi,face,Prod.mk.injEq] using e)
++  have r := h.1.2.2 (i + 1) (by omega)
++  have hh : Head P i T p := ⟨a,b,c,d,h.1.1,h.1.2.1,h.2.2.1,
++    by simp [det,r.2.2.1,r.2.2.2],r.2.2.2⟩
++  refine ⟨hh,?_⟩
++  rw [hh.following u,h.2.1,h.2.2.2,tailZ,tailZ]
++  push_cast
++  ring
++
++theorem relay {P : Block} {i : ℤ} {T : ℂ} {L : ℝ} (u : Complex.normSq T = 1)
++    (h : strikes P i T L) (e : psi P i = 0) :
++    strikes (step P) (i + 1) T (L+deltaW) ∧
++    ∀ j, i + 1 ≤ j → psi (step P) j = tick (psi P j) := by
++  have z : psi P i = face 1 0 := by rw [e]; simp [face]; rfl
++  obtain ⟨q,f⟩ := contact u h z
++  have a : det P.2 i = 0 := by simp [det,q.r,q.a]
++  have b : det (step P).2 i = 0 := by
++    rw [det,(q.clock u).1,(q.clock u).2]
++    simp [ac,bc]
++  apply moves h.1 (Or.inl a) b
++  simpa [drag] using f
++
++end
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++/-- Two-layer event data. Only the detector has a nonzero material
++preparation ahead of the source. Its preparation is obtained by inversion
++of the free dark clock law. -/
++def deviceAt (s : ℤ) (N : ℕ) (p : ℝ) (j : ℤ) : Device :=
++  if j=s+N then prior^[N] (face 1 p) else 0
++
++/-- The initial two-layer state for emission at `s` and detection at `s + N`. -/
++def launch (s : ℤ) (N : ℕ) (T : ℂ) (p : ℝ) : Block :=
++  (layer (fun j ↦ if j=s then
++    ⟨-p,(-1+Complex.I)*((p : ℂ)*1),beforeR p T,beforeZ p T⟩ else
++    let v := (deviceAt s N p j).1
++    ⟨v.1,v.2,0,0⟩),
++   layer (fun j ↦ if j=s then
++    ⟨p,(p : ℂ)*1,0,Z T⟩ else
++    let v := (deviceAt s N p j).2
++    ⟨v.1,v.2,0,0⟩))
++
++variable {s : ℤ} {N : ℕ} {T : ℂ} {p : ℝ}
++
++theorem outside {j : ℤ} (h : j ≠ s) :
++    quiet (launch s N T p) j ∧ psi (launch s N T p) j = deviceAt s N p j := by
++  simp [launch,layer,h,quiet,psi]
++
++theorem emit (u : Complex.normSq T = 1) (hp : 0 < p) (n : 2 ≤ N) (s : ℤ) :
++    let P := launch s N T p
++    Head P s T p ∧ P.1.z s = beforeZ p T ∧ (step P).2.z s = tailZ T amp ∧
++    (∀ j, s < j → quiet P j) ∧ strikes (step P) (s + 1) T amp ∧
++    ∀ j, s + 1 ≤ j → psi (step P) j = tick (deviceAt s N p j) := by
++  let P := launch s N T p
++  have a : quiet P (s - 1) := (outside (by omega : s - 1 ≠ s)).1
++  have b : quiet P (s + 1) := (outside (by omega : s + 1 ≠ s)).1
++  have c : P.1.z s = beforeZ p T ∧ P.1.r s = beforeR p T := by simp [P,launch,layer]
++  have h : Head P s T p := by
++    refine ⟨?_,?_,?_,?_,?_,?_,?_,?_,b.2.2.2⟩
++    all_goals first | simp only [det,a.2.2.1,a.2.2.2,b.2.2.1,b.2.2.2,zero_mul,sub_zero]
++                    | simp [P,launch,layer]
++  have k : (step P).2.z s = tailZ T amp := by
++    rw [h.following u,a.2.2.2,c.1,beforeZ]
++    ring
++  have m := h.rear hp u c.2 a.2.2.1 b.2.2.1 k
++  have l : tagAt P s T := ⟨h.r,h.z,fun j jg ↦ (outside jg.ne').1⟩
++  have v : psi P (s + 1) = 0 := by
++    rw [show psi P (s + 1) = _ from (outside (N:=N) (p:=p) (T:=T) (by omega : s + 1 ≠ s)).2]
++    simp [deviceAt,show s + 1 ≠ s+(N : ℤ) by omega]
++  obtain ⟨r,d⟩ := moves l (Or.inr v) m k
++  exact ⟨h,c.1,k,l.2.2,r,fun j jg ↦ (d j jg).trans (congrArg tick (outside (by omega : j ≠ s)).2)⟩
++
++theorem travel (u : Complex.normSq T = 1) (hp : 0 < p) (n : 2 ≤ N) (s : ℤ)
++    (m : ℕ) (hm : m + 1 ≤ N) :
++    let P := run (launch s N T p) (m + 1)
++    strikes P (s+↑m + 1) T (amp+m*deltaW) ∧
++    ∀ j, s+↑m + 1 ≤ j → psi P j = tick^[m + 1] (deviceAt s N p j) := by
++  induction m with
++  | zero =>
++    have h := (emit u hp n s).2.2.2.2
++    simp only [Nat.cast_zero,zero_mul,add_zero]
++    exact h
++  | succ m ih =>
++    obtain ⟨h,l⟩ := ih (by omega)
++    have d : psi (run (launch s N T p) (m + 1)) (s+m + 1) = 0 := by
++      rw [l _ le_rfl]
++      rw [deviceAt,ite_eq_right (by omega : s+(m : ℤ)+1 ≠ s+N),emptyDial]
++    obtain ⟨r,k⟩ := relay u h d
++    rw [succ (launch s N T p) (m + 1)]
++    push_cast
++    rw [← add_assoc s, show amp+((m : ℝ)+1)*deltaW = amp+m*deltaW+deltaW by ring]
++    refine ⟨r,fun j jg ↦ ?_⟩
++    rw [k j jg,l j (by omega),Function.iterate_succ_apply' tick (m + 1)]
++
++theorem receive (u : Complex.normSq T = 1) (hp : 0 < p) (n : 2 ≤ N) (s : ℤ) :
++    let P := run (launch s N T p) N
++    Head P (s+N) T p ∧ P.1.z (s+N) = 0 ∧
++    (step P).2.z (s+N) = tailZ T (boost p N) ∧
++    (∀ j, s+N < j → quiet P j) := by
++  cases N with
++  | zero => omega
++  | succ m =>
++    obtain ⟨h,c⟩ := travel u hp n s m le_rfl
++    rw [show s+(m : ℤ)+1 = s+↑(m + 1) by omega] at h c
++    have e := c _ le_rfl
++    rw [deviceAt,ite_eq_left (by rfl),rewind] at e
++    obtain ⟨q,w⟩ := contact u h e
++    rw [show amp+(m : ℝ)*deltaW+deltaW-drag p = boost p (m + 1) by
++      unfold boost; push_cast; ring] at w
++    exact ⟨q,h.2.1,w,h.1.2.2⟩
++
++end
++end C19Pulse.Station.CircularSector.Pulse
+--- a/LeanPool/C19Pulse/Observation.lean
++++ b/LeanPool/C19Pulse/Observation.lean
+@@ -1,14 +1,17 @@
+-import LeanDarkEnergy.StationLaunch
+-
+-namespace LeanDarkEnergy.Station
+-open LeanDarkEnergy.V37Substrate LeanDarkEnergy.QuarterCell
+-open LeanDarkEnergy.NonuniformBudget LeanDarkEnergy.RelaxationSplit
+-open LeanDarkEnergy.SpatialRelease LeanDarkEnergy.IntervalCapacity
+-open LeanDarkEnergy.PreparedSplit LeanDarkEnergy.CapacityBridge
+-open LeanDarkEnergy.CarrierCapacity LeanDarkEnergy.SlowRelease
+-open LeanDarkEnergy.FlatZoom LeanDarkEnergy.FaceNeighborhood
+-open LeanDarkEnergy.FaceFamily LeanDarkEnergy.TransportSplit
+-open LeanDarkEnergy.PsiPhaseCurrent LeanDarkEnergy.BlochCarrierReduction
+-open LeanDarkEnergy.FiniteHistory LeanDarkEnergy.EdgeEvolution
+-open LeanDarkEnergy.RelaxationWindow (History)
+-open Filter Topology
++/-
++Copyright (c) 2026 Greg D. Partin. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Greg D. Partin
++-/
++module
++
++public import LeanPool.C19Pulse.Launch
++
++/-! # Clocks, spatial isolation and exact arrival records -/
++
++@[expose] public section
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
+@@ -16,82 +19,161 @@
+-open LeanDarkEnergy.Regional LeanDarkEnergy.PopulationBound LeanDarkEnergy.Stored
+-open LeanDarkEnergy.EnergyTransfer LeanDarkEnergy.GeometryAudit
+-open LeanDarkEnergy.Slab
+-open scoped Classical
+-open Complex (normSq)
+-
+-/-- Ordered local readings only. The receiver neither knows the lattice time
+-    nor the distance to any emitter. Signs select the declared helicity. -/
+-structure Sample where
+-  clock : ℝ
+-  line : ℝ
+-  energy : ℝ
+-
+-variable {S : Type}
+-def sample (g : C19Lattice S) (i : S) (o q n : State S) : Sample where
+-  clock := delta (beat (q.psi i)) (beat (n.psi i))
+-  line := delta (helix (n.chi i)) (helix (q.chi i))
+-  energy := ∑ d, if c19Coord 0 d = 1 then localPower g o q n i d else 0
+-
+-def record (g : C19Lattice S) (i : S) (x : ℕ → State S × State S) (n : ℕ) :=
+-  sample g i (x n).1 (x n).2 (x (n+1)).2
+-
+-theorem free_record (g : C19Lattice S) (i : S) (dt : ℝ) (x : ℕ → State S × State S)
+-    (h : Clump.Free g dt x) (n : ℕ) :
+-    record g i x n = sample g i (x n).1 (x n).2 (push g dt (x n).1 (x n).2) := by
+-  unfold record
+-  rw [h n]
+-
+-def collect (r : ℕ → Sample) (a b : ℕ) : Sample where
+-  clock := ∑ n ∈ Finset.Ico a b, (r n).clock
+-  line := ∑ n ∈ Finset.Ico a b, (r n).line
+-  energy := ∑ n ∈ Finset.Ico a b, (r n).energy
+-
+-def clear (r : ℕ → Sample) (a b : ℕ) :=
+-  a < b ∧ (∀ n ∈ Finset.Ico a b, 0 < (r n).clock ∧ (r n).clock < Real.pi/2 ∧
+-    0 < (r n).line ∧ (r n).line < Real.pi/2) ∧ 0 < (collect r a b).energy
+-
+-def valid (a : Sample) := 0 < a.clock ∧ 0 < a.line ∧ 0 < a.energy
+-
+-theorem resolved_window (r : ℕ → Sample) (a b : ℕ) (h : clear r a b) :
+-    valid (collect r a b) := by
+-  have ne : (Finset.Ico a b).Nonempty := ⟨a,Finset.mem_Ico.mpr ⟨le_rfl,h.1⟩⟩
+-  exact ⟨Finset.sum_pos (fun i l => (h.2.1 i l).1) ne,
+-    Finset.sum_pos (fun i l => (h.2.1 i l).2.2.1) ne,h.2.2⟩
+-
+-def frequency (a : Sample) := a.line/a.clock
+-def power (a : Sample) := a.energy/a.clock
+-def redshift (a b : Sample) := frequency a / frequency b - 1
+-def distance (a b : Sample) := Real.sqrt (power a / power b)
+-
+-theorem positive_color (a b : Sample) (ha : valid a) (hb : valid b) :
+-    0 < redshift a b ↔ b.line * a.clock < a.line * b.clock := by
+-  have p : 0 < frequency b := div_pos hb.2.1 hb.1
+-  unfold redshift
+-  rw [sub_pos,lt_div_iff₀ p,one_mul]
+-  unfold frequency
+-  exact div_lt_div_iff₀ hb.1 ha.1
+-
+-theorem independent (a b : Sample) (p q : ℝ) :
+-    redshift {a with energy:=p} {b with energy:=q} = redshift a b ∧
+-    distance {a with line:=p} {b with line:=q} = distance a b := ⟨rfl,rfl⟩
+-
+-theorem measured_distance_sq (a b : Sample) (ha : valid a) (hb : valid b) :
+-    distance a b ^ 2 = (a.energy*b.clock)/(b.energy*a.clock) := by
+-  have p := div_pos (div_pos ha.2.2 ha.1) (div_pos hb.2.2 hb.1)
+-  unfold distance power
+-  rw [Real.sq_sqrt p.le]
+-  have v := ha.1
+-  have w := hb.1
+-  have u := hb.2.2
+-  field_simp
+-
+-theorem equal_luminosity (a b : Sample) (hb : valid b)
+-    (L da db : ℝ) (u : 0 < da) (v : 0 < db)
+-    (ea : power a * da^2 = L) (eb : power b * db^2 = L) :
+-    distance a b = db/da := by
+-  have k : power a / power b = (db/da)^2 := by
+-    have pos : 0 < power b := div_pos hb.2.2 hb.1
+-    rw [div_pow,div_eq_div_iff pos.ne' (show da^2 ≠ 0 by positivity)]
+-    linarith only [ea,eb]
+-  unfold distance
+-  rw [k,Real.sqrt_sq (div_pos v u).le]
++
++open C19Pulse.EnergyTransfer
++/-- The clock, line, and energy read at one site over the next update. -/
++def value (P : Block) (i : ℤ) :=
++  sample axial i (fields P.1) (fields P.2) (fields (step P).2)
++/-- The transverse chi phase tag at the current layer and specified site. -/
++def lineTag (P : Block) (i : ℤ) := helix ((fields P.2).chi i)
++/-- The local psi beat at the current layer and specified site. -/
++def beatTag (P : Block) (i : ℤ) := beat ((fields P.2).psi i)
++
++theorem valueEq (P : Block) (i : ℤ) (n : ℕ) :
++    record axial i (history P) n = value (run P n) i := by
++  rw [record,history,history,succ]; rfl
++
++theorem marks (P : Block) (i : ℤ) :
++    lineTag P i = P.2.z i ∧ beatTag P i = P.2.b i * star (P.2.a i) :=
++  ⟨(readout _ _).1,(readout _ _).2⟩
++
++theorem constants {p : ℝ} (_hp : p ∈ domain) : 0 < A p ∧ 0 < B p ∧ 0 < clk p := by
++  have b : 0 < B p := by unfold B; nlinarith [sq_nonneg p]
++  exact ⟨by unfold A; linarith,b,Real.arctan_pos.mpr (by positivity)⟩
++
++/-- The local phase, clock, and energy measurements associated with a tagged pulse. -/
++structure Measured (P : Block) (i : ℤ) (T : ℂ) (p v : ℝ) : Prop where
++  tag : lineTag P i = Z T
++  beat : beatTag P i = (p : ℂ)^2
++  second : lineTag (step P) i = tailZ T v
++  clock : (value P i).clock = clk p
++  light : (value P i).line = phase v
++  power : 0 < (value P i).energy
++  rise : density ((fields P.2).chi i) < density ((fields (step P).2).chi i)
++
++private theorem flow (w : ℝ) (a z : ℂ) :
++    chiBondCurrent w (vec 0 z) (vec 0 0)
++      (half (vec 0 0) (vec 0 (a*z))) (half (vec 0 0) (vec 0 z)) =
++      w * Complex.normSq z * (a.re+1) := by
++  simp [chiBondCurrent,realPair,c3Add,difference,half,vec,Fin.sum_univ_succ,
++    Complex.normSq_apply,Complex.mul_re,Complex.mul_im,Complex.div_ofNat_re,Complex.div_ofNat_im]
++  ring
++
++private theorem changeHalf (x y : ℂ) :
++    half (vec 0 x) (vec 0 y) = half (vec 0 0) (vec 0 (y-x)) := by
++  funext j
++  fin_cases j <;> simp [half,vec]
++  ring
++
++theorem readPulse {P : Block} {i : ℤ} {T : ℂ} {p v : ℝ}
++    (u : Complex.normSq T = 1) (hp : p ∈ domain) (b : amp ≤ v)
++    (h : Head P i T p) (k : (step P).2.z i = tailZ T v)
++    (e : quiet P (i + 1)) (l : (step P).2.z (i + 1) = Z T)
++    (o : P.1.z i = 0 ∨ P.1.z i = beforeZ p T) : Measured P i T p v := by
++  have pv : 7/10 < v := (bounds hp).2.2.2.1.trans_le b
++  have nz := Zsize u
++  have a : beatTag P i = (p : ℂ)^2 := by
++    rw [(marks P i).2,h.a,h.b,Complex.star_def,Complex.conj_ofReal]
++    ring
++  have z : lineTag P i = Z T := (marks P i).1.trans h.z
++  have w : lineTag (step P) i = tailZ T v := (marks _ _).1.trans k
++  refine ⟨z,a,w,?_,?_,?_,?_⟩
++  · have beta : beatTag (step P) i = (A p : ℂ)*((B p : ℂ)+Complex.I)*beatTag P i := by
++      rw [(marks _ _).2,(h.clock u).1,(h.clock u).2,a,ac,bc]
++      simp only [star_mul,star_neg,Complex.star_def,Complex.conj_ofReal]
++      ring
++    have bp : 0 < Complex.normSq (beatTag P i) := by
++      rw [a,map_pow,Complex.normSq_ofReal]
++      have := (bounds hp).1
++      positivity
++    have cp : star (beatTag P i) * beatTag (step P) i =
++        ((Complex.normSq (beatTag P i)*A p : ℝ) : ℂ) * ((B p : ℂ)+Complex.I) := by
++      rw [beta,Complex.ofReal_mul,Complex.normSq_eq_conj_mul_self,Complex.star_def]
++      ring
++    change (star (beatTag P i) * beatTag (step P) i).arg = _
++    rw [cp,Complex.arg_real_mul _ (mul_pos bp (constants hp).1),
++      phaseSlope _ (by simpa using (constants hp).2.1)]
++    simp [clk]
++  · have cp : star (tailZ T v) * Z T =
++        (Complex.normSq (Z T) : ℂ)*((v : ℂ)+Complex.I*amp) := by
++      rw [tailZ,star_mul,star_sub,star_mul,Complex.star_def,Complex.conj_ofReal,
++        Complex.conj_I,Complex.conj_ofReal,Complex.normSq_eq_conj_mul_self]
++      ring
++    change (star (lineTag (step P) i) * lineTag P i).arg = _
++    rw [z,w,cp,Complex.arg_real_mul _ (by rw [nz]; norm_num),
++      phaseSlope _ (by simp; linarith)]
++    simp [phase]
++  · have c : ∃ m : ℂ, P.1.z i = m*Z T ∧ m.re ≤ 0 := by
++      rcases o with f|f
++      · exact ⟨0,by simp [f],by simp⟩
++      refine ⟨((deltaW-drag p : ℝ) : ℂ) - ((amp : ℂ)-Complex.I*amp),?_,?_⟩
++      · rw [f,beforeZ,tailZ]
++        ring
++      simp only [Complex.ofReal_sub, Complex.sub_re, Complex.ofReal_re, Complex.mul_re,
++        Complex.I_re, zero_mul, Complex.I_im, Complex.ofReal_im, mul_zero, sub_self, sub_zero,
++        tsub_le_iff_right, zero_add]
++      unfold amp
++      linarith [(bounds hp).2.1,show 0 < deltaW by norm_num [deltaW]]
++    obtain ⟨m,hm,neg⟩ := c
++    have dir (d : C19Neighbor) (hd : c19Coord 0 d = 1) :
++        0 < localPower axial (fields P.1) (fields P.2) (fields (step P).2) i d := by
++      have rd (q : Amplitudes) (j : ℤ) : read (fields q) j = vec 0 (q.z j) := by
++        funext g
++        fin_cases g <;> simp [read,fields,optical,vec]
++      simp only [localPower,rd,axial,hd,hm,h.z,h.before,k,e.2.1,l]
++      rw [changeHalf (m*Z T),tailZ,← sub_mul,flow,nz]
++      have cw : 0 < c19Weight d := by unfold c19Weight; split <;> norm_num
++      apply mul_pos (by positivity)
++      simp
++      linarith
++    simp only [value,sample]
++    apply Finset.sum_pos'
++    · intro d _
++      split
++      · exact (dir _ ‹_›).le
++      exact le_rfl
++    refine ⟨0,Finset.mem_univ _,?_⟩
++    rw [ite_eq_left (show c19Coord 0 0 = 1 by decide)]
++    exact dir 0 (by decide)
++  · have inc : 1 < Complex.normSq ((v : ℂ) - Complex.I*amp) := by
++      have x : Complex.normSq ((v : ℂ) - Complex.I*amp) = v^2+amp^2 := by
++        simp [Complex.normSq_apply,pow_two]
++      rw [x]
++      have t : 72/100 < amp := by norm_num [amp,deltaW]
++      nlinarith
++    simp only [fields,Rising.densityVec,h.r,h.z,k,tailZ,map_mul,nz,map_zero]
++    linarith [Complex.normSq_nonneg ((step P).2.r i)]
++
++theorem sent {p : ℝ} {T : ℂ} (u : Complex.normSq T = 1) (hp : p ∈ domain)
++    {N : ℕ} (n : 2 ≤ N) (s : ℤ) :
++    Measured (launch s N T p) s T p amp := by
++  obtain ⟨h,o,k,e,g,_⟩ := emit u (bounds hp).1 n s
++  exact readPulse u hp le_rfl h k (e _ (by omega)) g.1.2.1 (Or.inr o)
++
++theorem arrived {p : ℝ} {T : ℂ} (u : Complex.normSq T = 1) (hp : p ∈ domain)
++    {N : ℕ} (n : 2 ≤ N) (s : ℤ) :
++    Measured (run (launch s N T p) N) (s+N) T p (boost p N) := by
++  obtain ⟨h,o,k,e⟩ := receive u (bounds hp).1 n s
++  let P := run (launch s N T p) N
++  let i := s+(N : ℤ)
++  have b : amp ≤ boost p N := by
++    have a : (2 : ℝ) ≤ N := by exact_mod_cast n
++    unfold boost
++    linarith [(bounds hp).2.1,(bounds hp).2.2.1,mul_le_mul_of_nonneg_right a
++      (by norm_num [deltaW] : 0 ≤ deltaW)]
++  have c : psi P (i + 1) = 0 := by
++    cases N with
++    | zero => omega
++    | succ m =>
++      have d := (travel u (bounds hp).1 n s m le_rfl).2 (s+↑(m + 1)+1) (by omega)
++      rw [deviceAt,ite_eq_right (by omega : s+↑(m + 1)+1 ≠ s+↑(m + 1)),emptyDial] at d
++      exact d
++  have l := blankStep (j:=i + 1) (P:=P) (e _ (by unfold i; omega))
++    (by rw [add_sub_cancel_right]; exact h.r) (e _ (by unfold i; omega)) (Or.inr c)
++  rw [add_sub_cancel_right] at l
++  exact readPulse u hp b h k (e _ (by omega)) (l.2.trans h.z) (Or.inl o)
++
++theorem observed {P : Block} {i : ℤ} {T : ℂ} {p v : ℝ}
++    (hp : p ∈ domain) (b : amp ≤ v) (m : Measured P i T p v) :
++    valid (value P i) ∧ frequency (value P i) = phase v / clk p := by
++  have a : 0 < amp := by norm_num [amp,deltaW]
++  have h := a.trans_le b
++  rw [valid,frequency,m.light,m.clock]
++  exact ⟨⟨(constants hp).2.2,Real.arctan_pos.mpr (div_pos a h),m.power⟩,rfl⟩
+@@ -100 +182,378 @@
+-end LeanDarkEnergy.Station
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++/-- The phase step of each of the two counter-rotating clock components. -/
++def phi := Real.pi/8
++/-- The common amplitude of the counter-rotating components in the spatially uniform clock. -/
++def rad := Real.sqrt (8*(1-Real.cos phi))
++/-- The complex unit phase corresponding to the real angle `t`. -/
++def turn (t : ℝ) := Complex.exp (t*Complex.I)
++/-- The phase tag at step `n` in the reference clock. -/
++def mark (n : ℕ) := turn (2*(n*phi))
++/-- A spatially uniform clock layer with counter-rotating psi components and zero chi. -/
++def pend (v : ℝ) : Amplitudes :=
++  ⟨fun _ ↦ rad*turn (-v),fun _ ↦ rad*turn v,fun _ ↦ 0,fun _ ↦ 0⟩
++/-- Consecutive uniform clock layers whose current phase parameter is `v`. -/
++def dialAt (v : ℝ) : Block := (pend (v-phi),pend v)
++
++theorem radRule : 0 < rad ∧ rad^2 = 8*(1-Real.cos phi) := by
++  have h := Real.cos_lt_cos_of_nonneg_of_le_pi (x:=0) (y:=phi) le_rfl
++    (by unfold phi; linarith [Real.pi_pos]) (by unfold phi; positivity)
++  rw [Real.cos_zero] at h
++  have a : 0 < 8*(1-Real.cos phi) := by linarith
++  exact ⟨Real.sqrt_pos.mpr a,Real.sq_sqrt a.le⟩
++
++theorem tAdd (x y : ℝ) : turn (x+y) = turn x * turn y := by
++  simp [turn,add_mul,Complex.exp_add]
++theorem tStar (x : ℝ) : star (turn x) = turn (-x) := by
++  simp [turn,← Complex.exp_conj]
++theorem unit (x : ℝ) : Complex.normSq (turn x) = 1 := by
++  simp [turn,Complex.normSq_eq_norm_sq,Complex.norm_exp]
++theorem marked (n : ℕ) : Complex.normSq (mark n) = 1 := unit _
++
++theorem harmonics (x : ℝ) :
++    turn (x-phi) + turn (x+phi) = 2 * (Real.cos phi : ℂ) * turn x := by
++  rw [sub_eq_add_neg,tAdd,tAdd]
++  have h : turn (-phi)+turn phi = 2*(Real.cos phi : ℂ) := by
++    unfold turn
++    rw [Complex.exp_mul_I,Complex.exp_mul_I]
++    simp
++    ring
++  rw [← mul_add,h,mul_comm]
++
++theorem clockStep (v : ℝ) : step (dialAt v) = dialAt (v+phi) := by
++  have s (i : ℤ) : localS (fields (pend v)) i = 3*rad^2 := by
++    simp [localS,fields,Rising.densityVec,pend,map_mul,unit,Complex.normSq_ofReal]
++    ring
++  have kin (x : ℝ) :
++      2*(rad*turn x)-rad*turn (x-phi)+1/12*
++        (-((3*rad^2 : ℝ) : ℂ)*(rad*turn x)) = rad*turn (x+phi) := by
++    rw [radRule.2]
++    push_cast
++    have u := harmonics x
++    push_cast at u
++    linear_combination -(rad : ℂ) * u
++  have extA {a b : Amplitudes} (a₁ : a.a=b.a) (b₁ : a.b=b.b)
++      (r : a.r=b.r) (z : a.z=b.z) : a=b := by cases a; cases b; simp_all only
++  apply Prod.ext
++  · simp only [step,dialAt,add_sub_cancel_right]
++  apply extA <;> funext i <;> simp only [step,dialAt,next,advance,s,stepSq] <;>
++    simp [det,bond,pend]
++  · have a := kin (-v)
++    rw [show -v-phi = -phi-v by ring,show -v+phi = phi-v by ring] at a
++    push_cast at a
++    linear_combination a
++  · have a := kin v
++    push_cast at a
++    linear_combination a
++
++theorem clockRun (n : ℕ) : run (dialAt 0) n = dialAt (n*phi) := by
++  induction n with
++  | zero => simp [run]
++  | succ n ih => rw [succ,ih,clockStep]; push_cast; ring_nf
++
++theorem clockTag (n : ℕ) (i : ℤ) :
++    beatTag (run (dialAt 0) n) i = ((rad^2 : ℝ) : ℂ) * mark n := by
++  rw [clockRun,(marks _ _).2]
++  simp only [dialAt,pend,star_mul,tStar,neg_neg,Complex.star_def,Complex.conj_ofReal,
++    Complex.ofReal_pow,mark,two_mul,tAdd]
++  ring
++
++theorem phaseGap {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n k : ℕ) (hk : k ≤ 4) :
++    delta (a*mark n) (b*mark (n+k)) = k*(Real.pi/4) := by
++  have e : star ((a : ℂ)*mark n) * (b*mark (n+k)) =
++      ((a*b : ℝ) : ℂ) * turn (k*(Real.pi/4)) := by
++    rw [mark,mark,star_mul,tStar,Complex.star_def,Complex.conj_ofReal,Complex.ofReal_mul]
++    rw [show (k : ℝ)*(Real.pi/4) = -(2*(n*phi))+2*((↑(n+k) : ℝ)*phi) by
++      unfold phi; push_cast; ring,tAdd]
++    ring
++  rw [delta,e,Complex.arg_real_mul _ (mul_pos ha hb),turn,Complex.exp_mul_I]
++  apply Complex.arg_cos_add_sin_mul_I
++  have h : (k : ℝ) ≤ 4 := by exact_mod_cast hk
++  constructor
++  · linarith [Real.pi_pos,show 0 ≤ (k : ℝ)*(Real.pi/4) by positivity]
++  · nlinarith [Real.pi_pos]
++
++end
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++theorem beatSame {P Q : Block} {i : ℤ} (h : matchAt P Q i) :
++    beatTag P i = beatTag Q i := by
++  simp only [matchAt,pair,get,Prod.mk.injEq,Point.mk.injEq] at h
++  rw [(marks _ _).2,(marks _ _).2,h.2.1,h.2.2.1]
++
++theorem lineSame {P Q : Block} {i : ℤ} (h : matchAt P Q i) :
++    lineTag P i = lineTag Q i := by
++  simp only [matchAt,pair,get,Prod.mk.injEq,Point.mk.injEq] at h
++  rw [(marks _ _).1,(marks _ _).1,h.2.2.2.2]
++
++theorem transfer {P Q : Block} {i : ℤ} {T : ℂ} {p v : ℝ}
++    (h : matchAt P Q i) (k : matchAt (step P) (step Q) i)
++    (l : matchAt P Q (i + 1)) (w : matchAt (step P) (step Q) (i + 1))
++    (m : Measured Q i T p v) : Measured P i T p v := by
++  refine ⟨(lineSame h).trans m.tag,(beatSame h).trans m.beat,
++    (lineSame k).trans m.second,?_,?_,?_,?_⟩
++  · change delta (beatTag P i) (beatTag (step P) i) = _
++    rw [beatSame h,beatSame k]
++    exact m.clock
++  · change delta (lineTag (step P) i) (lineTag P i) = _
++    rw [lineSame k,lineSame h]
++    exact m.light
++  · have eq : (value P i).energy = (value Q i).energy := by
++      simp only [matchAt,pair,get,Prod.mk.injEq,Point.mk.injEq] at h k l w
++      simp only [value,sample]
++      apply Finset.sum_congr rfl
++      intro d _
++      split
++      · simp only [localPower,read,axial,fields,‹c19Coord 0 d = 1›,
++          h.1.2.2.1,h.1.2.2.2,h.2.2.2.1,h.2.2.2.2,k.2.2.2.1,k.2.2.2.2,
++          l.1.2.2.1,l.1.2.2.2,l.2.2.2.1,l.2.2.2.2,w.2.2.2.1,w.2.2.2.2]
++      · rfl
++    rw [eq]
++    exact m.power
++  · simp only [matchAt,pair,get,Prod.mk.injEq,Point.mk.injEq] at h k
++    simp only [fields,h.2.2.2.1,h.2.2.2.2,k.2.2.2.1,k.2.2.2.2]
++    exact m.rise
++
++/-- The source blocks agree with the backward preparation on the spatial interval needed for a
++reading. -/
++def lands (f : ℤ → Block) (P : Block) (a n : ℕ) (i : ℤ) :=
++  ∀ j : ℤ, i-↑(a+n)-1 ≤ j → j ≤ i+↑(a+n)+2 → f j = seed P a
++
++theorem measuredPatch {f : ℤ → Block} {P : Block} {a n : ℕ} {i : ℤ}
++    {T : ℂ} {p v : ℝ} (h : lands f P a n i) (m : Measured (run P n) i T p v) :
++    Measured (run (stitch f) (a+n)) i T p v := by
++  apply transfer _ _ _ _ m
++  · exact atPatch fun j l u ↦ h j (by omega) (by omega)
++  · rw [←succ,←succ,Nat.add_assoc]
++    exact atPatch fun j l u ↦ h j (by omega) (by omega)
++  · exact atPatch fun j l u ↦ h j (by omega) (by omega)
++  · rw [←succ,←succ,Nat.add_assoc]
++    exact atPatch fun j l u ↦ h j (by omega) (by omega)
++
++/-- The site-dependent preparation for both trips, the reference emitter, and the uniform clock. -/
++def patches (p : ℝ) (j : ℤ) : Block :=
++  if j < 16 then seed (launch 0 4 (mark 0) p) 0
++  else if j < 48 then seed (launch 32 2 (mark 2) p) 2
++  else if j < 80 then seed (launch 64 2 (mark 4) p) 4
++  else seed (dialAt 0) 0
++/-- The global initial block assembled site by site from the prepared patches. -/
++def world (p : ℝ) := stitch (patches p)
++/-- The station record at the common observation time, step four. -/
++def nowAt (P : Block) (i : ℤ) := record axial i (history P) 4
++/-- The line phase tag at the common observation time. -/
++def signal (P : Block) (i : ℤ) := lineTag (run P 4) i
++/-- The phase interval between the line tags at sites `i` and `j`. -/
++def age (P : Block) (i j : ℤ) := delta (signal P i) (signal P j)
++/-- The total clock phase accumulated at site 96 from step `a` up to step `b`. -/
++def watch (P : Block) (a b : ℕ) := (collect (record axial 96 (history P)) a b).clock
++
++theorem synced (p : ℝ) (n : ℕ) (hn : n ≤ 4) :
++    beatTag (run (world p) n) 96 = ((rad^2 : ℝ) : ℂ)*mark n := by
++  have h : matchAt (run (world p) n) (run (dialAt 0) n) 96 := by
++    unfold world
++    have e := atPatch (a:=0) (n:=n) (i:=96) (f:=patches p) (P:=dialAt 0) (by
++      intro j l u
++      simp [patches,show ¬j < 16 by omega,show ¬j < 48 by omega,show ¬j < 80 by omega])
++    simpa only [Nat.zero_add] using e
++  exact (beatSame h).trans (clockTag n 96)
++
++theorem materialAge (p : ℝ) (a b : ℕ) (_h : a ≤ b) (u : b ≤ 4) :
++    watch (world p) a b = ((b-a : ℕ) : ℝ)*(Real.pi/4) := by
++  have c (i : ℕ) (hi : i ∈ Finset.Ico a b) :
++      (record axial 96 (history (world p)) i).clock = Real.pi/4 := by
++    have t := (Finset.mem_Ico.mp hi).2
++    change delta (beatTag (run (world p) i) 96) (beatTag (run (world p) (i + 1)) 96) = _
++    have pos := pow_pos radRule.1 2
++    rw [synced p i (by omega),synced p (i + 1) (by omega),phaseGap pos pos i 1 (by decide)]
++    norm_num
++  simp only [watch,collect]
++  rw [Finset.sum_congr rfl c,Finset.sum_const,nsmul_eq_mul,Nat.card_Ico]
++
++end
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++/- E and the forward magnetic difference in transverse complex coordinates.
++The quarter-turn of the magnetic basis and the common 1/dt are absorbed
++into the units. The effective source is entirely native. -/
++/-- The electric component, given by the transverse chi difference between the two time layers. -/
++def E (P : Block) (i : ℤ) := P.2.z i - P.1.z i
++/-- The magnetic component, given by the forward spatial difference in the current chi layer. -/
++def M (P : Block) (i : ℤ) := P.2.z i - P.2.z (i + 1)
++/-- The local source in the electric update, including the chi load and cross-area response. -/
++def source (P : Block) (i : ℤ) :=
++  (dt : ℂ)^2 * (-(loadTerm (fields P.2) i : ℂ)*P.2.z i +
++      strength*bond (det P.2) i*star (P.2.a i))
++/-- The coupled discrete curl equations for one electric and magnetic update at a site. -/
++def Maxwell (P : Block) (i : ℤ) :=
++  E (step P) i = E P i + M P (i - 1) - M P i + source P i ∧
++  M (step P) i = M P i + E (step P) i - E (step P) (i + 1)
++
++theorem curl (P : Block) (i : ℤ) : Maxwell P i := by
++  simp only [Maxwell,E,M,source,step,next,advance,stepSq,bond,sub_add_cancel]
++  constructor <;> ring
++
++theorem headCurrent {P : Block} {i : ℤ} {T : ℂ} {p : ℝ}
++    (u : Complex.normSq T = 1) (h : Head P i T p) :
++    source P i = ((deltaW-drag p : ℝ) : ℂ)*Z T := by
++  rw [source,stepSq,h.area,h.z,h.a,(h.coefficients u).2,Complex.star_def,
++    Complex.conj_ofReal,strength,chi0,drag]
++  push_cast
++  ring
++
++/-- Load at the advancing transverse front. The first sample is unchanged.
++The following sample records the exact cumulative well and material terms. -/
++def Front (P : Block) (i : ℤ) (T : ℂ) (p : ℝ) :=
++  E P i = Z T ∧ M P i = Z T ∧ lineTag P i = Z T ∧
++  source P i = ((deltaW-drag p : ℝ) : ℂ)*Z T ∧
++  density ((fields P.2).chi i) = 1444/5
++
++theorem along {T : ℂ} {p : ℝ} {k N : ℕ} (s : ℤ)
++    (u : Complex.normSq T = 1) (hp : 0 < p) (n : 2 ≤ N) (hk : 0 < k) (l : k ≤ N) :
++    let P := run (launch s N T p) k
++    Front P (s+k) T (if k=N then p else 0) ∧
++    ∀ j, s+k < j → lineTag P j = 0 := by
++  cases k with
++  | zero => omega
++  | succ m =>
++    obtain ⟨h,c⟩ := travel u hp n s m l
++    rw [show s+(m : ℤ)+1 = s+↑(m + 1) by omega] at h c
++    have e := c _ le_rfl
++    have z : psi (run (launch s N T p) (m + 1)) (s+↑(m + 1)) =
++        face 1 (if m + 1=N then p else 0) := by
++      rw [e,deviceAt]
++      by_cases d : m + 1=N
++      · subst N
++        simp only [ite_true,rewind]
++      rw [ite_eq_right (by omega : s+↑(m + 1) ≠ s+(N : ℤ)),emptyDial,ite_eq_right d]
++      simp [face]; rfl
++    obtain ⟨q,_⟩ := contact u h z
++    refine ⟨⟨?_,?_,?_,headCurrent u q,?_⟩,fun j hj ↦ ?_⟩
++    · rw [E,q.z,h.2.1,sub_zero]
++    · rw [M,q.z,q.before,sub_zero]
++    · exact (marks _ _).1.trans q.z
++    · simp only [fields,q.r,q.z,(siteLoad p u).2]
++    · exact (marks _ _).1.trans (h.1.2.2 j hj).2.2.2
++
++theorem frontSame {P Q : Block} {i : ℤ} {T : ℂ} {p : ℝ}
++    (h : ∀ j, i - 1 ≤ j → j ≤ i + 1 → matchAt P Q j)
++    (f : Front Q i T p) : Front P i T p := by
++  have a := h i (by omega) (by omega)
++  have b := h (i + 1) (by omega) le_rfl
++  have c := h (i - 1) le_rfl (by omega)
++  have t := lineSame a
++  simp only [matchAt,pair,get,Prod.mk.injEq,Point.mk.injEq] at a b c
++  obtain ⟨⟨_,_,_,pz⟩,⟨qa,qb,qr,qz⟩⟩ := a
++  obtain ⟨_,⟨ra,rb,rr,rz⟩⟩ := b
++  obtain ⟨_,⟨la,lb,lr,lz⟩⟩ := c
++  simp only [Front,E,M,t,source,bond,det,loadTerm,radialCoefficient,fields,
++    pz,qa,qb,qr,qz,ra,rb,rr,rz,la,lb,lr,lz]
++  exact f
++
++end
++end C19Pulse.Station.CircularSector.Pulse
++
++namespace C19Pulse.Station.CircularSector.Pulse
++open C19Pulse.V37Substrate C19Pulse.BlochCarrierReduction
++open C19Pulse.SpatialRelease C19Pulse.Line C19Pulse.Line.Enclose.Rules
++open Set
++noncomputable section
++
++/-- A measured trip from site `s` at time `a` to site `s + N` at time `a + N`. -/
++structure Trip (P : Block) (s : ℤ) (a N : ℕ) (p : ℝ) : Prop where
++  start : Measured (run P a) s (mark a) p amp
++  finish : Measured (run P (a+N)) (s+N) (mark a) p (boost p N)
++  silent : ∀ k < N, lineTag (run P (a+k)) (s+N) = 0
++  motion : ∀ k, 0 < k → k ≤ N →
++    Front (run P (a+k)) (s+k) (mark a) (if k=N then p else 0)
++  change : lineTag (step (run P (a+N))) (s+N) - lineTag (step (run P a)) s =
++    (((N : ℝ)*deltaW-drag p : ℝ) : ℂ) * lineTag (run P a) s
++
++theorem trip {p : ℝ} (hp : p ∈ domain) (s : ℤ) (a N : ℕ) (n : 2 ≤ N)
++    (h : ∀ j : ℤ, s-↑(a+N)-1 ≤ j → j ≤ s+↑N+↑(a+N)+2 →
++      patches p j = seed (launch s N (mark a) p) a) :
++    Trip (world p) s a N p := by
++  have u := marked a
++  have pos := (bounds hp).1
++  have beginM : Measured (run (world p) a) s (mark a) p amp :=
++    measuredPatch (a:=a) (n:=0) (P:=launch s N (mark a) p)
++      (fun j l v ↦ h j (by omega) (by omega)) (sent u hp n s)
++  have endM : Measured (run (world p) (a+N)) (s+N) (mark a) p (boost p N) :=
++    measuredPatch (a:=a) (n:=N) (fun j l v ↦ h j (by omega) (by omega))
++      (arrived u hp n s)
++  refine ⟨beginM,endM,?_,?_,?_⟩
++  · intro k l
++    have z := atPatch (a:=a) (n:=k) (P:=launch s N (mark a) p)
++      (i:=s+N) (f:=patches p) (fun j r v ↦ h j (by omega) (by omega))
++    rw [world,lineSame z]
++    by_cases d : k=0
++    · subst k
++      rw [(marks _ _).1]
++      exact (outside (T:=mark a) (N:=N) (p:=p) (by omega : s+(N : ℤ) ≠ s)).1.2.2.2
++    exact (along s u pos n (Nat.pos_of_ne_zero d) l.le).2 _ (by omega)
++  · intro k lo hi
++    apply frontSame _ (along s u pos n lo hi).1
++    intro i l v
++    exact atPatch (a:=a) (n:=k) (fun j r t ↦ h j (by omega) (by omega))
++  · rw [beginM.second,endM.second,beginM.tag,tailZ,tailZ,boost]
++    push_cast
++    ring
++
++theorem farTrip {p : ℝ} (hp : p ∈ domain) : Trip (world p) 0 0 4 p := by
++  apply trip hp _ _ _ (by decide)
++  intro j _ u
++  rw [patches,ite_eq_left (by omega : j < 16)]
++
++theorem nearTrip {p : ℝ} (hp : p ∈ domain) : Trip (world p) 32 2 2 p := by
++  apply trip hp _ _ _ (by decide)
++  intro j l u
++  rw [patches,ite_eq_right (by omega : ¬ j < 16),ite_eq_left (by omega : j < 48)]
++
++theorem reference {p : ℝ} (hp : p ∈ domain) :
++    Measured (run (world p) 4) 64 (mark 4) p amp := by
++  apply measuredPatch (a:=4) (n:=0) (P:=launch 64 2 (mark 4) p) _
++    (sent (marked 4) hp (by decide) 64)
++  intro j l u
++  rw [patches,ite_eq_right (by omega : ¬ j < 16),ite_eq_right (by omega : ¬ j < 48),
++    ite_eq_left (by omega : j < 80)]
++
++theorem decode {P : Block} {i j : ℤ} {n : ℕ} (_h : n ≤ 2)
++    (s : signal P i = Z (mark n)) (t : signal P j = Z (mark (n + 2))) :
++    age P i j = Real.pi/2 := by
++  have a : 0 < Real.sqrt (722/5) := by positivity
++  rw [age,s,t,Z,Z,phaseGap a a n 2 (by decide)]
++  push_cast
++  ring
++
++theorem timing {p : ℝ} (hp : p ∈ domain) :
++    age (world p) 4 34 = watch (world p) 0 2 ∧
++    age (world p) 34 64 = watch (world p) 2 4 ∧
++    age (world p) 4 34 = Real.pi/2 ∧ age (world p) 34 64 = Real.pi/2 := by
++  have f : signal (world p) 4 = Z (mark 0) := (farTrip hp).finish.tag
++  have n : signal (world p) 34 = Z (mark 2) := (nearTrip hp).finish.tag
++  have r : signal (world p) 64 = Z (mark 4) := (reference hp).tag
++  have a := decode (n:=0) (by decide) f n
++  have b := decode (n:=2) (by decide) n r
++  rw [a,b,materialAge p 0 2 (by decide) (by decide),materialAge p 2 4 (by decide) (by decide)]
++  norm_num
++  ring
++
++end
++end C19Pulse.Station.CircularSector.Pulse

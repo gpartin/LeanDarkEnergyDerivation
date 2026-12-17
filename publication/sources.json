@@ -1,0 +1,44 @@
+{
+  "project": "C19Pulse",
+  "repository": "LeanDarkEnergyDerivation",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+  "patch": "1e46e67cd48ed9ebd93d58a5f543dab367425039ac88efba024027c2ff7b3646",
+  "modules": [
+    {
+      "file": "LeanPool/C19Pulse/Comparison.lean",
+      "source": "LeanDarkEnergy/VersionOne.lean",
+      "input": "d1f35de9648352fc4293db0d8d87c4ea402dbe39ba45e1c297972fd1dd128558",
+      "output": "382b6b6b66786b5ffae5907b4ae8be3b004ffd709229d3bd275cc2e04d3e3b62",
+      "role": "proof"
+    },
+    {
+      "file": "LeanPool/C19Pulse/Fields.lean",
+      "source": "LeanDarkEnergy/StationBalance.lean",
+      "input": "af92b96243f7515c95782fd7cfe0ca74418ace9bca03052d5c822daf473b7275",
+      "output": "bb7cb483d9a2f8a0e419b8ca8b8dbd48b62743538f1060d44e51a8238f2bf349",
+      "role": "proof"
+    },
+    {
+      "file": "LeanPool/C19Pulse/Inference.lean",
+      "source": "LeanDarkEnergy/StationInference.lean",
+      "input": "e4e4c91f4b7db32df1cc2aabb3f221091ac8e5d443dd8a904ad0d895cda4a1a7",
+      "output": "0c31b3e892ccb84cc45e2ea0a1c889fd2a5664c399dbe8e7930078465cc9caec",
+      "role": "proof"
+    },
+    {
+      "file": "LeanPool/C19Pulse/Launch.lean",
+      "source": "LeanDarkEnergy/StationLaunch.lean",
+      "input": "2b81d39fcb21b0f2fe56a0b885910671dfd28a6add4abaff5dafd8c9f7e11f31",
+      "output": "346c91d076659ad70760b4064bcbe5f5de70297c3a620bae6f9419a9071a645d",
+      "role": "proof"
+    },
+    {
+      "file": "LeanPool/C19Pulse/Observation.lean",
+      "source": "LeanDarkEnergy/StationRecords.lean",
+      "input": "2de2c1b4d638570569e540b8a460d678c655f68a174cc4308c19f846aca7e70f",
+      "output": "75de2733eb5f295a6fc25487cf2a9a77639098e3547e66e6b8fc9e746b9aaeb5",
+      "role": "proof"
+    }
+  ]
+}
