@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "256162ba4119650411258c4776638458ad21a481"
+PIN = "08d4e14fc0b26857a08f631224cb58794a5abeae"
 OUT = ROOT / ".lake" / "action-bridge"
 CORE_FILES = ("C19Core/Compatibility/V37", "C19Core/Compatibility/VariationalTools",
               "C19Core/Stationarity")

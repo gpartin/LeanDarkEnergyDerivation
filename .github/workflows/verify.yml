@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: gpartin/C19Core
-          ref: 256162ba4119650411258c4776638458ad21a481
+          ref: 08d4e14fc0b26857a08f631224cb58794a5abeae
           path: c19-source
           persist-credentials: false
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1

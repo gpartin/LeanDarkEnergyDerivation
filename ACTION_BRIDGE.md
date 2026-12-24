@@ -58,7 +58,7 @@ If needed, first obtain that sibling checkout with
 `git clone https://github.com/gpartin/C19Core.git ../C19Core`.
 In the standard C19Workspace layout, omit `--core`. The verifier also
 accepts `C19CORE_PATH`. It reads three Git blobs from
-[C19Core 256162b](https://github.com/gpartin/C19Core/tree/256162ba4119650411258c4776638458ad21a481)
+[C19Core 08d4e14](https://github.com/gpartin/C19Core/tree/08d4e14fc0b26857a08f631224cb58794a5abeae)
 and compiles them under the owner's toolchain in `.lake/action-bridge`.
 The current working files of C19Core and its newer compiled artifacts
 are never used. No private research checkout is required.
