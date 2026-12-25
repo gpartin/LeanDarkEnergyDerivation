@@ -10,3 +10,15 @@ repository-code: "https://github.com/gpartin/LeanDarkEnergyDerivation"
 keywords:
   - "Lean 4"
   - "formal verification"
+
+preferred-citation:
+  type: article
+  title: "Ordered pulse shifts and opposite rate comparisons in a cubic lattice"
+  authors:
+    - family-names: "Partin"
+      given-names: "Greg D."
+      orcid: "https://orcid.org/0009-0004-0327-6528"
+  year: 2026
+  doi: "10.5281/zenodo.25306923"
+  url: "https://zenodo.org/records/25306923"
+  notes: "Version 1.0.0 preprint. Cite the exact software commit separately for companion results."
