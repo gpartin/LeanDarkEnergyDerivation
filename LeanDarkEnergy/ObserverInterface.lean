@@ -51,6 +51,8 @@ theorem occupiedLayer (r k : ℝ) (z : ℂ) (nz : z ≠ 0)
   · rw [loadTerm,well,rho,sq]
     linarith
 
+attribute [local irreducible] push opticalBase radialPart clockProduct
+
 /-- The two sums must be taken before division. This identity holds on
 every such interval of any free history. It does not construct a history. -/
 theorem windowRule {S : Type} (g : C19Lattice S) (dt : ℝ) (i : S)
@@ -60,12 +62,15 @@ theorem windowRule {S : Type} (g : C19Lattice S) (dt : ℝ) (i : S)
       (∑ n ∈ Finset.Ico a b, (opticalBase g dt (x n).1 (x n).2 i -
         (radialPart dt (x n).2 i : ℂ)).arg) /
       (∑ n ∈ Finset.Ico a b, (clockProduct g dt (x n).1 (x n).2 i).arg) := by
+  have hline : (∑ n ∈ Finset.Ico a b,
+      (sample g i (x n).1 (x n).2 (push g dt (x n).1 (x n).2)).line) =
+      (∑ n ∈ Finset.Ico a b, (opticalBase g dt (x n).1 (x n).2 i -
+        (radialPart dt (x n).2 i : ℂ)).arg) := by
+    apply Finset.sum_congr rfl
+    intro n _
+    simp only [sample,delta,opticalProduct]
   unfold frequency collect
-  simp only [free_record g i dt x free,clockProjection]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro n _
-  simp only [sample,delta,opticalProduct]
+  simp only [free_record g i dt x free,clockProjection,hline]
 
 def deficit (ref obs : Sample) := 1 - frequency obs / frequency ref
 

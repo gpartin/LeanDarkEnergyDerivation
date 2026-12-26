@@ -50,6 +50,7 @@ def check_v1():
             "LeanDarkEnergy/SlabRobust.lean": "e933f0564b67ee73ed459dfc1c853be991af8c4a76049db397aa64a6e8653dee",
             "LeanDarkEnergy/ObserverRules.lean": "220d18332765549b4554857036c5494e4bc9a2d61c7c8f6f71b862d6949050eb",
             "LeanDarkEnergy/ObserverFamily.lean": "697707e57c9e2a994f4856fd1b6765a3714411e067710967c6631de81d20655b",
+            "LeanDarkEnergy/ObserverInterface.lean": "c9899fa5c6000207292a9061fd0d481bac318a6fc7798c32021b0f3b5cc3a6f9",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name

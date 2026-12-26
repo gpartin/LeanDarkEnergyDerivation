@@ -104,3 +104,5 @@ Use typed finite-region continuity and explicit pointwise products, retaining or
 Use typed real-valued continuity and pointwise product map without changing the original statements.
 
 Scope local proof elaboration opacity and explicitly unfold definitions for continuity and fit; statements unchanged.
+
+Use explicit numerator sum equality and local definition opacity; retain original observer theorem statements.
