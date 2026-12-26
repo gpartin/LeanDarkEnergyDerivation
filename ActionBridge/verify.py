@@ -54,6 +54,7 @@ def check_v1():
             "LeanDarkEnergy/RisingCarrier.lean": "646e5fa942b93a537aae10cab9bf9921c501340de75e3b043cec9bcdc3778264",
             "LeanDarkEnergy/LocalWitness.lean": "eb60ee95c1d5d4949fe29afb6a1eb7e25b46f614ae223d3b942461f5aca35161",
             "LeanDarkEnergy/PulseRates.lean": "2f45e74cf77f3a4a1e099583aade9375c8d594620fb7aa6b720638a32f3c824e",
+            "checks/RemoteRedTeam.lean": "bfe9888b6f152cc0762dba5c61265d9509db0b31aa49eca786f6d4f9a0dd0f04",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
