@@ -96,3 +96,5 @@ Scope opacity to the charge-energy bound proofs to avoid excessive reduction of 
 Scope opacity to matched histories and use the established positivity hypotheses for a nonzero denominator.
 
 Scope local opacity for pooled budget and allocation proofs, explicitly unfold the conserved charge as needed.
+
+Keep the original finite heartbeat budget with scoped opacity and a typed analytic area-response proof.
