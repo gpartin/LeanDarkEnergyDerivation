@@ -38,16 +38,26 @@ theorem reciprocal {m x : ℝ} (hm : m ∈ Icc (0:ℝ) 1) (hx : x ∈ Icc (0:ℝ
   ring
 
 theorem joint : Continuous (Function.uncurry weight) := by
-  unfold Function.uncurry weight den
-  apply Continuous.sqrt
-  apply Continuous.div
-  · fun_prop
-  · fun_prop
-  · intro p
-    exact ne_of_gt (lt_of_lt_of_le (by norm_num : (0:ℝ)<1/2) (le_max_left _ _))
+  have hnum : Continuous (fun p : ℝ × ℝ => (1:ℝ) - p.2) :=
+    continuous_const.sub continuous_snd
+  have hleft : Continuous (fun p : ℝ × ℝ => (1:ℝ) - p.1) :=
+    continuous_const.sub continuous_fst
+  have hden : Continuous (fun p : ℝ × ℝ => den p.1 p.2) := by
+    unfold den
+    exact continuous_fst.add (hleft.mul (hnum.pow 3))
+  have hmax : Continuous (fun p : ℝ × ℝ => max (1/2:ℝ) (den p.1 p.2)) :=
+    continuous_const.max hden
+  have hn (p : ℝ × ℝ) : max (1/2:ℝ) (den p.1 p.2) ≠ 0 :=
+    ne_of_gt (lt_of_lt_of_le (by norm_num : (0:ℝ)<1/2) (le_max_left _ _))
+  have hquot : Continuous (fun p : ℝ × ℝ => (1-p.2)/max (1/2:ℝ) (den p.1 p.2)) :=
+    hnum.div hmax hn
+  exact hquot.sqrt
 
-theorem cont (m : ℝ) : Continuous (weight m) :=
-  joint.comp (continuous_const.prodMk continuous_id)
+attribute [local irreducible] weight den
+
+theorem cont (m : ℝ) : Continuous (weight m) := by
+  have h : Continuous (fun x : ℝ => (m,x)) := continuous_const.prodMk continuous_id
+  exact joint.comp h
 
 theorem continuousSpan (a b : ℝ) : Continuous (fun m => span m a b) :=
   intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' joint a b

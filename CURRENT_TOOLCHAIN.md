@@ -100,3 +100,5 @@ Scope local opacity for pooled budget and allocation proofs, explicitly unfold t
 Keep the original finite heartbeat budget with scoped opacity and a typed analytic area-response proof.
 
 Use typed finite-region continuity and explicit pointwise products, retaining original theorem statement.
+
+Use typed real-valued continuity and pointwise product map without changing the original statements.
