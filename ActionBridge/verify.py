@@ -37,6 +37,7 @@ def check_v1():
             "LeanDarkEnergy/RobustInterval.lean": "dba99e060dcf659e3d0c426f5aa36c898bcdd361e0f53fbde23692f6f85a70f8",
             "LeanDarkEnergy/LongResponse.lean": "8a502a0555f64fa313b92bbad712bac77e8549788ebfc969c15d6d00a238ef2d",
             "LeanDarkEnergy/RedistributingHistory.lean": "eee9b34188c64226c2da80bb4d49f579fd05e697f82d50a4dfab70de7afa9ec8",
+            "LeanDarkEnergy/EdgeShares.lean": "f73d827261d5b5d838b9dcf9c7918551b8cda6f84e034cd37accfb88d6a17139",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name

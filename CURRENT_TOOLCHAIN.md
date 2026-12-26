@@ -78,3 +78,5 @@ RedistributingHistory.interval and not_forced keep their original statements
 and proof bodies. Separate local transparency scopes prevent elaborator and
 linter over-expansion of concrete histories. Original bytes and active digest
 are independently checked.
+
+EdgeShares.split_near, shares and three_tests retain their exact statements. Scoped transparency plus typed continuity, initial conditions and subinterval bounds prevent unnecessary unfolding. The original source and active digest are independently verified.
