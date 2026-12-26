@@ -188,6 +188,15 @@ theorem positive (d dt : ℝ) (hd : 0 < d) (hm : d ≤ 1/16)
   simp only [delta,layers,state,carrierState,density_axisChi]
   nlinarith
 
+private theorem eventual_between (f : ℝ → ℝ) (v : ℝ)
+    (hf : ContinuousAt f 0) (h0 : f 0 = v) (hv : 0 < v) :
+    ∀ᶠ e : ℝ in 𝓝 0, 0 < f e ∧ v/2 < f e ∧ f e < 2*v := by
+  have hl0 : v/2 < f 0 := by rw [h0]; linarith only [hv]
+  have hr0 : f 0 < 2*v := by rw [h0]; linarith only [hv]
+  have hl : ∀ᶠ e : ℝ in 𝓝 0, v/2 < f e := hf.eventually (lt_mem_nhds hl0)
+  have hr : ∀ᶠ e : ℝ in 𝓝 0, f e < 2*v := hf.eventually (gt_mem_nhds hr0)
+  exact (hl.and hr).mono fun _ he => ⟨by linarith only [hv, he.1], he⟩
+
 /-- Fixed total load, nonconstant initial intensities allowed.
 The size of the allowed contrast neighborhood remains existential. -/
 theorem neighborhood [Fintype S] (g : C19Lattice S) (h : S → ℂ) (x : S → ℝ)
@@ -234,11 +243,7 @@ theorem neighborhood [Fintype S] (g : C19Lattice S) (h : S → ℂ) (x : S → �
     have rr := continuous_family g dt d u a h x (n.val+1)
     have cont : Continuous (b n.val i) :=
       (cont_density _ (rr.2.2 i)).sub (cont_density _ (rr.1.2 i))
-    have l : ∀ᶠ e : ℝ in 𝓝 0, v/2 < b n.val i e :=
-      cont.continuousAt.eventually (lt_mem_nhds (by linarith))
-    have r : ∀ᶠ e : ℝ in 𝓝 0, b n.val i e < 2*v :=
-      cont.continuousAt.eventually (gt_mem_nhds (by linarith))
-    exact (l.and r).mono fun _ he' => ⟨by linarith [he'.1],he'⟩
+    exact eventual_between (b n.val i) v cont.continuousAt eq vp
   exact (hh.and H).mono fun e t =>
     ⟨fixed_total g dt d u a h x e unit (fun i => (t.1 i).le) zero,
       fun n hn => t.2 ⟨n,hn⟩⟩

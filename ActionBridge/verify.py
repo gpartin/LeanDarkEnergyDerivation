@@ -24,12 +24,51 @@ def check_v1():
         if name in seen:
             raise ValueError(f"Duplicate V1 file: {name}")
         seen.add(name)
-        data = (ROOT / name).read_bytes()
+        historical = {"lean-toolchain", "lakefile.toml", "lake-manifest.json"}
+        ported = {
+            "LeanDarkEnergy/SpatialRelease.lean": "fa50a0f2b7957f56bf55fa74fd98986e691711901bbca2aa504b042e60a9f0f2",
+            "LeanDarkEnergy/CapacityBridge.lean": "99b7d8c4c45a90f57694538033f6ecf8fdf22b8f3399607f350641d93c35f5fc",
+            "LeanDarkEnergy/PreparedSplit.lean": "17b4155631770d5bce067a9e6cc8d01461abfff3d37bbeb0719ecd5f99c8098d",
+        }
+        if name in historical:
+            path = ROOT / "historical" / "v1-lock" / name
+        elif name in ported:
+            path = ROOT / "historical" / "v1-source" / (name + ".txt")
+            active = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
+            if sha256(active).hexdigest() != ported[name]:
+                raise ValueError(f"Active port content mismatch: {name}")
+        else:
+            path = ROOT / name
+        data = path.read_bytes()
         if digest not in {sha256(data).hexdigest(), sha256(data.replace(b"\r\n", b"\n")).hexdigest()}:
             raise ValueError(f"V1 content mismatch: {name}")
     if len(seen) != 163:
         raise ValueError("Incomplete V1 receipt")
     print("V1_RECEIPT_PASS", len(seen), flush=True)
+
+
+def check_current_lock():
+    """Pin the active proof port to the exact C19 shared lane, independent of V1."""
+    if (ROOT / "lean-toolchain").read_text().strip() != "leanprover/lean4:v4.36.0":
+        raise ValueError("Active Lean version drift")
+    active = json.loads((ROOT / "lake-manifest.json").read_text())
+    expected = {
+        "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+        "plausible": "054b228ce0ac61d767c6e71ba73a24728f191b72",
+        "LeanSearchClient": "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9",
+        "importGraph": "8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0",
+        "proofwidgets": "2f0f3520daeac2d9310ff25b7a877a0e5cdaa203",
+        "aesop": "66ff77cf0c4c898799e4b94d14db55f7a02d0c5a",
+        "Qq": "ff055a2fcc835935e0ae607339b455a5f5896b4b",
+        "batteries": "b4b25a3886a16daacaf6615c2eea7170a6e8f458",
+        "Cli": "50810f72af7618bee62fe9800dc26e806c188703",
+    }
+    actual = {d["name"]: d["rev"] for d in active["packages"]}
+    if actual != expected or len(active["packages"]) != len(expected):
+        raise ValueError("Active dependency lock drift")
+    if expected["mathlib"] not in (ROOT / "lakefile.toml").read_text():
+        raise ValueError("Lakefile Mathlib pin drift")
+    print("C19_SHARED_LOCK_PASS", flush=True)
 
 
 def core_sources(path):
@@ -58,6 +97,7 @@ def main():
     parser.add_argument("--packages", type=Path, help="Existing Lake dependency overrides")
     args = parser.parse_args()
     check_v1()
+    check_current_lock()
     core_sources(args.core.resolve())
     lake = ["lake"]
     if args.packages:
@@ -80,7 +120,7 @@ def main():
     env["LEAN_PATH"] = os.pathsep.join(str((ROOT / d).resolve()) for d in lib.split(os.pathsep) if d)
 
     def run(src, *, out=None, cwd=ROOT):
-        cmd = [lean, "-s131072"]
+        cmd = [lean, "-s131072", "-DmaxHeartbeats=2000000", "-DmaxRecDepth=4096"]
         if out:
             out.parent.mkdir(exist_ok=True, parents=True)
             cmd.extend(["-o", out])

@@ -28,7 +28,7 @@ both endpoints of every directed bond. `axial_iff` uses a side-three
 neighborhood at each center. `populated_iff` applies the existing circular
 sector to the earlier layers while allowing the next field to vary freely.
 
-The populated preparation fixes p = 1/16, R² = 722/5 and |u|² = 10/9,
+The populated preparation fixes p = 1/16, RÂ² = 722/5 and |u|Â² = 10/9,
 with Re(u) > 0 and Im(u) < 0. Both indistinguishable examples lie in this
 arc. The first two layers specify the preparation. The action determines
 the following two layers. The receiver uses the material beat on layers
@@ -46,8 +46,10 @@ optical observable follows from these theorems.
 
 ## Reproduce
 
-Use Git, Python 3.10 or later, elan and the committed Lean 4.35.0-rc2
-toolchain. Mathlib stays at `065356127b1dc0016f66b7283ce0ce2c4055aa55`.
+Use Git, Python 3.10 or later, elan and the committed Lean 4.36.0
+toolchain. Mathlib is pinned to `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`,
+the shared C19 workspace lock. The V1 release remains immutable; its original
+toolchain and package locks are preserved in [historical/v1-lock](historical/v1-lock).
 From the root of this repository with a separate full C19Core checkout,
 run
 

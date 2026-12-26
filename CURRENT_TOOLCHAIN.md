@@ -1,0 +1,40 @@
+# Current C19 toolchain
+
+The active Dark Energy checkout uses Lean 4.36.0 and Mathlib
+`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`, matching the C19 workspace.
+The root historical V1 README and verification.json describe the original
+release, not the active environment. Its three original lock files, plus the
+unchanged SHA256SUMS, are retained in historical/v1-lock. The immutable original
+source revision is 3d8390f412671f0a80a2278c828ec1a9b50ed3ad.
+
+In C19Workspace use the shared package override and run
+`python Workspace/c19.py verify LeanDarkEnergyDerivation` after linking.
+For independent CI, ActionBridge/verify.py checks the original source receipt
+and current lock, then builds VersionOneAudit and the action bridge and checks
+the stated axioms and controls. No historical scientific claims are changed
+by this environment migration.
+
+Port compatibility: Lean 4.36 reaches the default 200,000-heartbeat limit
+in NativeRows.native_limits. The active build and audit set a finite
+2,000,000-heartbeat elaboration budget; this changes no statements, assumptions,
+axioms, tactics, or proof source.
+
+One proof-source compatibility port is SpatialRelease.cont_cross.
+Its unchanged statement is discharged by explicit case-by-case continuity of
+products and subtraction, rather than relying on fun_prop to simplify a Fin
+pattern match. The exact original source is archived in historical/v1-source
+with the original V1 receipt, and the active port has its own checksum.
+
+CapacityBridge.neighborhood retains its statement and assumptions. A private
+generic lemma now proves eventual lower/upper bounds for an ordinary continuous
+real function, using its value at zero and positivity, before applying that
+lemma to the original large expression. This avoids expensive elaborator
+reduction of the concrete definitions. Its historical source is archived
+under historical/v1-source and its active digest is checked independently.
+
+PreparedSplit.prepared and witness retain their precise original statements.
+A private generic positive-budget step lemma and scoped local transparency
+control avoid unfolding concrete lattice expressions during elaboration.
+The active build and audit use finite recursion depth 4096. The original
+PreparedSplit source is archived with its V1 checksum and the port has
+its own normalized digest. The proof is still checked by the Lean kernel.
