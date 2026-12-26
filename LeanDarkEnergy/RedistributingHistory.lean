@@ -41,6 +41,9 @@ theorem actual_shift (d e : ℝ) (hd : 0 < d) (hu : d ≤ 1/16) (he : 0 < e) (hm
     spring_on x tick free ht (axisChi (radius d 1)) (fun _ => by change axisChi (radius d (1+0)) = _; rw [add_zero]) (fun _ => rfl)
       zeroSite 17 (by decide) ne⟩
 
+section
+attribute [local irreducible] grid perturbed active total qPsi shell clear
+
 theorem interval (N : ℕ) (hn : 8192 ≤ N) :
     let d := Real.sqrt (1/(2*(N:ℝ)))
     ∀ᶠ e : ℝ in 𝓝[>] 0,
@@ -57,6 +60,8 @@ theorem interval (N : ℕ) (hn : 8192 ≤ N) :
   filter_upwards [above_near N hn profilePair zero_sum,pos,small] with e k he hu
   obtain ⟨a,b,c,f⟩ := actual_shift _ e h.small h.upper he hu
   exact ⟨k.1,k.2.1,a,b,c,f,k.2.2⟩
+
+end
 
 /-- The measured native response differs from the proposed fraction on
 every nonempty subinterval, even after the initial redistribution. -/
@@ -80,6 +85,9 @@ theorem subinterval (x : History) (N : ℕ) (ha : active N x) (hc : clear x N)
   exact (lt_div_iff₀ (by positivity : 0 < 2*tick^2*well (x (a+j)).2)).mp
     (hc.1 _ (by have := Finset.mem_range.mp hj; omega))
 
+section
+attribute [local irreducible] grid perturbed active qPsi shell clear inc well
+
 theorem not_forced (N : ℕ) (hn : 8192 ≤ N) :
     ∃ x : History, active N x ∧ qPsi (x 0) zeroSite < qPsi (x 1) zeroSite ∧
       shell false grid (x 0).2.chi = 0 ∧ 0 < shell false grid (x 1).2.chi ∧
@@ -90,5 +98,6 @@ theorem not_forced (N : ℕ) (hn : 8192 ≤ N) :
   refine ⟨_,h,p,b,c,fun a n hp hl => ?_⟩
   exact lt_trans (by norm_num : (13:ℝ)/19 < 7/10) (subinterval _ N h k a n hp hl).2
 
+end
 end
 end LeanDarkEnergy.EdgeEvolution

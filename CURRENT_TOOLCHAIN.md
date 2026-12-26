@@ -73,3 +73,8 @@ LongResponse.reserve_near, above and above_near keep their original statements.
 Scoped transparency control and explicitly typed history and positivity proofs
 prevent unnecessary concrete unfolding. The exact original source and active
 digest are independently verified.
+
+RedistributingHistory.interval and not_forced keep their original statements
+and proof bodies. Separate local transparency scopes prevent elaborator and
+linter over-expansion of concrete histories. Original bytes and active digest
+are independently checked.
