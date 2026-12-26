@@ -53,3 +53,9 @@ FaceNeighborhood.cont_inc retains the original statement. The two finite-site
 sums are given explicit continuity types before applying subtraction, avoiding
 unnecessary unfolding of Finset.sum. Its original source and active digest
 are independently checked.
+
+Attainable.uniform, interval and exact_share retain their original statements.
+A private generic positive-neighborhood lemma uses the same tube argument on
+abstract continuous functions, and scoped local transparency plus explicitly
+typed nonnegative increment evidence prevent needless concrete unfolding.
+The original source is archived with its V1 receipt and active digest.

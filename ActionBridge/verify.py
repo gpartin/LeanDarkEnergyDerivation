@@ -32,6 +32,7 @@ def check_v1():
             "LeanDarkEnergy/FaceFamily.lean": "45a6ff3f3f2fcb195bff8a458f4de0bb6c2fcf4c0ea351ee107343059848b933",
             "LeanDarkEnergy/SlowWindow.lean": "1fef76a9212c49f1a1ab46321ed5f6e7b45ed248b07af1517d47abd15ceaf06a",
             "LeanDarkEnergy/FaceNeighborhood.lean": "6ead02d3dbc18ec0282f748e7a6b11bbb61bd7245bc94275beafc4e4a1e5147b",
+            "LeanDarkEnergy/Attainable.lean": "c905a6b130e23888004e6acf0c4edea291a76ad20d595500580baf393d87e82a",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
