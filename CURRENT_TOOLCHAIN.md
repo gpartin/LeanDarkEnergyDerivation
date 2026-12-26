@@ -108,3 +108,5 @@ Scope local proof elaboration opacity and explicitly unfold definitions for cont
 Use explicit numerator sum equality and local definition opacity; retain original observer theorem statements.
 
 Scope heavy definition opacity and explicitly type phase and positivity proofs to preserve detector and ordered bounds under Lean 4.36.
+
+Scope heavy definitions and explicitly unfold the gap and phase constants to preserve LocalWitness compatibility under Lean 4.36.
