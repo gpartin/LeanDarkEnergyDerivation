@@ -25,7 +25,16 @@ def check_v1():
             raise ValueError(f"Duplicate V1 file: {name}")
         seen.add(name)
         historical = {"lean-toolchain", "lakefile.toml", "lake-manifest.json"}
-        path = ROOT / "historical" / "v1-lock" / name if name in historical else ROOT / name
+        ported = {"LeanDarkEnergy/SpatialRelease.lean": "fa50a0f2b7957f56bf55fa74fd98986e691711901bbca2aa504b042e60a9f0f2"}
+        if name in historical:
+            path = ROOT / "historical" / "v1-lock" / name
+        elif name in ported:
+            path = ROOT / "historical" / "v1-source" / (name + ".txt")
+            active = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
+            if sha256(active).hexdigest() != ported[name]:
+                raise ValueError(f"Active port content mismatch: {name}")
+        else:
+            path = ROOT / name
         data = path.read_bytes()
         if digest not in {sha256(data).hexdigest(), sha256(data.replace(b"\r\n", b"\n")).hexdigest()}:
             raise ValueError(f"V1 content mismatch: {name}")

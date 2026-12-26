@@ -18,3 +18,9 @@ Port compatibility: Lean 4.36 reaches the default 200,000-heartbeat limit
 in NativeRows.native_limits. The active build and audit set a finite
 2,000,000-heartbeat elaboration budget; this changes no statements, assumptions,
 axioms, tactics, or proof source.
+
+The only proof-source compatibility port is SpatialRelease.cont_cross.
+Its unchanged statement is discharged by explicit case-by-case continuity of
+products and subtraction, rather than relying on fun_prop to simplify a Fin
+pattern match. The exact original source is archived in historical/v1-source
+with the original V1 receipt, and the active port has its own checksum.
