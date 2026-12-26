@@ -48,3 +48,8 @@ SlowWindow.recovery and five_thousand retain their original statements.
 Scoped local transparency control and the explicitly typed history condition
 avoid unnecessary unfolding in the lower-bound application. Its original
 source is archived with its V1 receipt and active normalized digest.
+
+FaceNeighborhood.cont_inc retains the original statement. The two finite-site
+sums are given explicit continuity types before applying subtraction, avoiding
+unnecessary unfolding of Finset.sum. Its original source and active digest
+are independently checked.
