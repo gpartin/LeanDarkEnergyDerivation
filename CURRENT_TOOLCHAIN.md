@@ -102,3 +102,5 @@ Keep the original finite heartbeat budget with scoped opacity and a typed analyt
 Use typed finite-region continuity and explicit pointwise products, retaining original theorem statement.
 
 Use typed real-valued continuity and pointwise product map without changing the original statements.
+
+Scope local proof elaboration opacity and explicitly unfold definitions for continuity and fit; statements unchanged.
