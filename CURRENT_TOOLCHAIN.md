@@ -1,0 +1,15 @@
+# Current C19 toolchain
+
+The active Dark Energy checkout uses Lean 4.36.0 and Mathlib
+`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`, matching the C19 workspace.
+The root historical V1 README and verification.json describe the original
+release, not the active environment. Its three original lock files, plus the
+unchanged SHA256SUMS, are retained in historical/v1-lock. The immutable original
+source revision is 3d8390f412671f0a80a2278c828ec1a9b50ed3ad.
+
+In C19Workspace use the shared package override and run
+`python Workspace/c19.py verify LeanDarkEnergyDerivation` after linking.
+For independent CI, ActionBridge/verify.py checks the original source receipt
+and current lock, then builds VersionOneAudit and the action bridge and checks
+the stated axioms and controls. No historical scientific claims are changed
+by this environment migration.
