@@ -43,3 +43,8 @@ FaceFamily.nearby retains the original statement. Explicitly typed continuity
 proofs for the numerator and denominator replace tactic inference that unfolded
 real numbers into their Cauchy construction. Its original source is archived
 with its V1 receipt; the active port has an independent checksum.
+
+SlowWindow.recovery and five_thousand retain their original statements.
+Scoped local transparency control and the explicitly typed history condition
+avoid unnecessary unfolding in the lower-bound application. Its original
+source is archived with its V1 receipt and active normalized digest.
