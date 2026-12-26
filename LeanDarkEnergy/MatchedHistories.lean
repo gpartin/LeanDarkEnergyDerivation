@@ -67,6 +67,9 @@ theorem moving (p : Pair) (h : mobile N eps p) (n : ℕ) (le : n < N) :
     exact (amount_pos _ (h.1.1.2 n le.le).1).ne'
   · exact (amount_pos _ (h.1.1.2 _ le).1).ne'
 
+section
+attribute [local irreducible] grid totalH restH motion whole bg
+
 theorem interval_budget (p : Pair) (hn : 0 < N) (h : mobile N eps p) :
     0 < whole N p ∧ bg N p / whole N p < 1/40 := by
   have ne : (Finset.range N).Nonempty := ⟨0,Finset.mem_range.mpr hn⟩
@@ -107,8 +110,9 @@ theorem matched (N : ℕ) (hn : 8192 ≤ N) (eps : ℝ) (he : 0 < eps) :
       (interval_budget _ hn' hb).1.ne').mp same))
   rw [← e]
   intro same
-  have nz : (N:ℝ)*totalH a ≠ 0 := by positivity
+  have nz : (N:ℝ)*totalH a ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.mpr hn'.ne') pos.ne'
   exact y (sub_eq_zero.mpr (mul_right_cancel₀ nz ((div_eq_div_iff nz nz).mp same)))
 
+end
 end
 end LeanDarkEnergy.Matched

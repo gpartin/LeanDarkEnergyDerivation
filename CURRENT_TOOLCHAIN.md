@@ -92,3 +92,5 @@ Use explicit analytic multiplication and subtraction for the three cross-product
 Use local opacity and explicit finite sums for matched endpoint positivity, preserving the original theorem.
 
 Scope opacity to the charge-energy bound proofs to avoid excessive reduction of the concrete lattice, without changing statements.
+
+Scope opacity to matched histories and use the established positivity hypotheses for a nonzero denominator.
