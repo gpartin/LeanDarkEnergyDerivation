@@ -48,14 +48,21 @@ theorem continuity (f : ℝ → Pair) (r : smoothPair f) :
   · simp only [restH,chiOnly,← split]
     exact (cc.add cw).add (((cont_shell true _ r.2.2).add (cont_shell false _ r.2.2)).div_const _)
 
+section
+attribute [local irreducible] motion totalH restH faceH
+
 theorem open_bounds (f : ℝ → Pair) (r : smoothPair f) (k : strictBudget (f 0)) :
     ∀ᶠ s in 𝓝 (0:ℝ), strictBudget (f s) := by
   obtain ⟨m,h,b,c⟩ := continuity f r
+  have c9 : Continuous (fun _ : ℝ => (9 : ℝ)) := continuous_const
+  have c28 : Continuous (fun _ : ℝ => (28 : ℝ)) := continuous_const
+  have c40 : Continuous (fun _ : ℝ => (40 : ℝ)) := continuous_const
+  have c10 : Continuous (fun _ : ℝ => (10 : ℝ)) := continuous_const
   exact (h.continuousAt.eventually (lt_mem_nhds k.1)).and
-    (((continuous_const.mul h).continuousAt.eventually_lt
-      (continuous_const.mul m).continuousAt k.2.1).and
-    (((continuous_const.mul b).continuousAt.eventually_lt h.continuousAt k.2.2.1).and
-     ((continuous_const.mul c).continuousAt.eventually_lt h.continuousAt k.2.2.2)))
+    (((c9.mul h).continuousAt.eventually_lt
+      (c28.mul m).continuousAt k.2.1).and
+    (((c40.mul b).continuousAt.eventually_lt h.continuousAt k.2.2.1).and
+     ((c10.mul c).continuousAt.eventually_lt h.continuousAt k.2.2.2)))
 
 theorem allocation (p : Pair) (h : strictBudget p)
     (m : ℝ) (hm : motion p ≤ m) :
@@ -70,11 +77,12 @@ theorem pooled (x : History) (I : Finset ℕ) (ne : I.Nonempty)
     let t := ∑ n ∈ I, totalH (x n)
     6/19 < (∑ n ∈ I, m n)/t ∧ (∑ n ∈ I, restH (x n))/t < 1/40 ∧
       (∑ n ∈ I, faceH (x n))/t < 1/10 := by
-  have a := Finset.sum_pos (fun n hn => (h n hn).1) ne
+  have a : 0 < ∑ n ∈ I, totalH (x n) := Finset.sum_pos (fun n hn => (h n hn).1) ne
   dsimp only
   rw [lt_div_iff₀ a,div_lt_iff₀ a,div_lt_iff₀ a,Finset.mul_sum,Finset.mul_sum,Finset.mul_sum]
   and_intros <;> apply Finset.sum_lt_sum_of_nonempty ne <;> intro n hn <;>
     obtain ⟨b,c,d,e⟩ := h n hn <;> linarith [hm n hn]
 
+end
 end
 end LeanDarkEnergy.Stored

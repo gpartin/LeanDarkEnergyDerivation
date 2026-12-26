@@ -80,3 +80,5 @@ linter over-expansion of concrete histories. Original bytes and active digest
 are independently checked.
 
 EdgeShares.split_near, shares and three_tests retain their exact statements. Scoped transparency plus typed continuity, initial conditions and subinterval bounds prevent unnecessary unfolding. The original source and active digest are independently verified.
+
+StorageContinuity.open_bounds, allocation and pooled retain their exact statements. Scoped transparency and explicit scalar constants and positive finite-sum typing avoid unnecessary unfolding. Original bytes and active digest remain independently verified.
