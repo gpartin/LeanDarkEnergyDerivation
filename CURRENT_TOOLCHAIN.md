@@ -63,3 +63,8 @@ The original source is archived with its V1 receipt and active digest.
 SignedRecovery.recovers_iff has its original statement and proof. Scoped
 local transparency control prevents elaboration from expanding the concrete
 lattice history terms. Its exact original source and active digest are checked.
+
+RobustInterval.regular_support keeps its original theorem and proof. Scoped
+local transparency prevents the linter from needlessly unfolding concrete
+grid and work expressions; the linter remains enabled. The exact original
+source receipt and the active digest are checked.
