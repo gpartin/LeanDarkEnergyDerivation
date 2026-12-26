@@ -31,3 +31,10 @@ real function, using its value at zero and positivity, before applying that
 lemma to the original large expression. This avoids expensive elaborator
 reduction of the concrete definitions. Its historical source is archived
 under historical/v1-source and its active digest is checked independently.
+
+PreparedSplit.prepared and witness retain their precise original statements.
+A private generic positive-budget step lemma and scoped local transparency
+control avoid unfolding concrete lattice expressions during elaboration.
+The active build and audit use finite recursion depth 4096. The original
+PreparedSplit source is archived with its V1 checksum and the port has
+its own normalized digest. The proof is still checked by the Lean kernel.

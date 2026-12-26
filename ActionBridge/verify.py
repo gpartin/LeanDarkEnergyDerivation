@@ -28,6 +28,7 @@ def check_v1():
         ported = {
             "LeanDarkEnergy/SpatialRelease.lean": "fa50a0f2b7957f56bf55fa74fd98986e691711901bbca2aa504b042e60a9f0f2",
             "LeanDarkEnergy/CapacityBridge.lean": "99b7d8c4c45a90f57694538033f6ecf8fdf22b8f3399607f350641d93c35f5fc",
+            "LeanDarkEnergy/PreparedSplit.lean": "17b4155631770d5bce067a9e6cc8d01461abfff3d37bbeb0719ecd5f99c8098d",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
@@ -119,7 +120,7 @@ def main():
     env["LEAN_PATH"] = os.pathsep.join(str((ROOT / d).resolve()) for d in lib.split(os.pathsep) if d)
 
     def run(src, *, out=None, cwd=ROOT):
-        cmd = [lean, "-s131072", "-DmaxHeartbeats=2000000"]
+        cmd = [lean, "-s131072", "-DmaxHeartbeats=2000000", "-DmaxRecDepth=4096"]
         if out:
             out.parent.mkdir(exist_ok=True, parents=True)
             cmd.extend(["-o", out])

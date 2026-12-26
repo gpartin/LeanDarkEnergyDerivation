@@ -6,7 +6,7 @@ name = "VersionOneAudit"
 
 [[lean_lib]]
 name = "LeanDarkEnergy"
-weakLeanArgs = ["-s131072", "-DmaxHeartbeats=2000000"]
+weakLeanArgs = ["-s131072", "-DmaxHeartbeats=2000000", "-DmaxRecDepth=4096"]
 
 [[require]]
 name = "mathlib"
