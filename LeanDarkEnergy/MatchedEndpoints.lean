@@ -74,6 +74,9 @@ theorem empty_run (p : Pair) (n : ℕ) :
     unfold q at g
     fin_cases j <;> simp [push,stepVector,psiAcceleration,ih.1,ih.2,g,standardCross]
 
+section
+attribute [local irreducible] grid motion totalH restH wellU total vel cost shared
+
 theorem endpoint (p : Pair) (N : ℕ) (hn : 0 < N) :
     signal N (launch p 1 1) (launch p (-1) 1) ≠ 0 := by
   let a := launch p 1 1
@@ -82,6 +85,7 @@ theorem endpoint (p : Pair) (N : ℕ) (hn : 0 < N) :
     unfold whole bg sumOver
     exact Finset.sum_congr rfl fun n _ => zero_pair _ (empty_run p n).1 (empty_run p n).2
   have m : 0 < motion a := by
+    unfold motion total density
     apply div_pos _ (by norm_num)
     apply Finset.sum_pos _ ⟨zeroSite,Finset.mem_univ _⟩
     intro i _
@@ -97,18 +101,23 @@ theorem endpoint (p : Pair) (N : ℕ) (hn : 0 < N) :
     refine ⟨0,Finset.mem_range.mpr hn,?_⟩
     change 0 < restH b
     have w : 0 < wellU b.2 := by
+      unfold wellU
       apply Finset.sum_pos _ ⟨zeroSite,Finset.mem_univ _⟩
       intro i _
       norm_num [b,launch,mid,density,radialWell,chi0]
     have k : 0 ≤ cost grid b.2.chi := by rw [← split]; exact add_nonneg (nonnegative _ _ _) (nonnegative _ _ _)
-    have h : 0 ≤ total (vel b).chiDot := Finset.sum_nonneg fun _ _ => positive_density _
+    have h : 0 ≤ total (vel b).chiDot := by
+      unfold total
+      exact Finset.sum_nonneg fun _ _ => positive_density _
     unfold restH chiOnly
     linarith only [w,k,h]
   have lt : bg N a < whole N a := by
     unfold whole bg sumOver
     apply Finset.sum_lt_sum
     · intro n _
-      have h : 0 ≤ motion (runFrom a n) := div_nonneg (Finset.sum_nonneg fun _ _ => positive_density _) (by norm_num)
+      have h : 0 ≤ motion (runFrom a n) := by
+        unfold motion total
+        exact div_nonneg (Finset.sum_nonneg fun _ _ => positive_density _) (by norm_num)
       exact le_trans (le_add_of_nonneg_left h) (bounds _).2
     exact ⟨0,Finset.mem_range.mpr hn,lt_of_lt_of_le (lt_add_of_pos_left _ m) (bounds a).2⟩
   change signal N a b ≠ 0
@@ -116,5 +125,6 @@ theorem endpoint (p : Pair) (N : ℕ) (hn : 0 < N) :
   rw [e,sub_self,sub_zero,mul_comm (bg N b)]
   exact mul_ne_zero (sub_ne_zero.mpr (mul_lt_mul_of_pos_right lt pos).ne) (sub_pos.mpr lt).ne'
 
+end
 end
 end LeanDarkEnergy.Matched

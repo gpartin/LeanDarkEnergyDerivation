@@ -88,3 +88,5 @@ MovingBudget.all_assignments retains its exact statement. Scoped transparency an
 Use explicit typed continuity and finite-sum positivity with local opacity to preserve Lean 4.36 proof elaboration.
 
 Use explicit analytic multiplication and subtraction for the three cross-product components, preserving the original theorem.
+
+Use local opacity and explicit finite sums for matched endpoint positivity, preserving the original theorem.
