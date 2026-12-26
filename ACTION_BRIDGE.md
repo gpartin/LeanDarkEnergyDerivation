@@ -1,6 +1,6 @@
 # Dark Energy after V1
 
-The original V1 research preprint is available in [papers/C19Pulse-v1.pdf](papers/C19Pulse-v1.pdf) and on Zenodo ([DOI: 10.5281/zenodo.25306923](https://doi.org/10.5281/zenodo.25306923), version 1.0.0). The companion results below postdate that preprint. See [paper citation and license](papers/README.md).
+The original V1 research preprint is available in [papers/C19Pulse-v1.pdf](papers/C19Pulse-v1.pdf) and on Zenodo ([DOI: 10.5281/zenodo.25306923](https://doi.org/10.5281/zenodo.25306923), version 1.0.0). The companion results below postdate that preprint. See [paper citation and license](papers/README.md). The revised v1.1.0 preprint now reports these companion results ([PDF](papers/C19Pulse-v1.1.0.pdf), [version DOI](https://doi.org/10.5281/zenodo.25644365), [all versions](https://doi.org/10.5281/zenodo.25306922)).
 
 The [V1 release](README.md) and its 163-file checksum list are unchanged.
 This companion adds the action comparison, two material measurements and

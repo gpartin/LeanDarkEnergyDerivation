@@ -1,0 +1,217 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[colorlinks=true,linkcolor=blue,urlcolor=blue]{hyperref}
+\usepackage{microtype}
+\usepackage{array,booktabs}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\emergencystretch=3em
+\author{Greg D. Partin\\Emergent Physics Lab\\\href{https://orcid.org/0009-0004-0327-6528}{ORCID: 0009-0004-0327-6528}}
+\date{Version 1.1.0 --- December 25, 2026\\
+Revised preprint; first edition December 16, 2026}
+\title{Ordered pulse shifts and opposite rate comparisons in a cubic lattice}
+\begin{document}
+\raggedright
+\maketitle
+\begin{abstract}
+Two finite pulses in a prepared axial C19 two-field history acquire ordered positive transverse phase shifts relative to material clocks. At opposite endpoints of a range of material loads, the two mean inferred deficit rates have opposite orderings. Version 1.0.0 established those results and a separate flat two-component fit at a selected matter fraction of $6/19$. This revision adds machine-checked equivalence between native discrete action stationarity and the centered update; an exact downstream material pickup of the original pulse phase; common forward face and edge power shares of $1/3$ and $2/3$ at all three stations despite the opposite rate orderings; and a separate populated periodic family in which identical specified pickup records and density maps fail to determine frequency. For a calibrated subset, a later coherent material sample resolves that ambiguity. These results establish finite inference and instrument-identifiability theorems in the model, not astronomical redshift, a dynamically selected cosmological matter fraction, or observed acceleration of the universe.
+\end{abstract}
+\section{The native two-field action}
+Each site stores two complex three-vectors $\Psi_i,\chi_i$ on adjacent layers. Set $c_0=19$, with unit kinetic normalization for both fields. Write
+\[
+\rho_q=q^\dagger q,\quad S_i=\rho_{\Psi_i}+\rho_{\chi_i},\quad W_i=\chi_i\times\Psi_i.
+\]
+The cross product is complex bilinear. The C19 stencil has six face offsets of weight 2 and twelve edge offsets of weight 1. Define the positive difference operator
+\[
+(Df)_i=\sum_{n\in N_{19}}w_n(f_i-f_{i+n}),\quad G_i=(DW)_i,\quad H_i=(D\chi)_i.
+\]
+The fixed v40.5 (V3.7) native action is $L=T-U$, with both directed bond copies included:
+\begin{align*}
+T&=\tfrac12\sum_i(\|\dot\Psi_i\|^2+\|\dot\chi_i\|^2),\\
+U&=\sum_i\left[\frac{(\rho_{\chi_i}-361)^6}{4\cdot19^8}
++\tfrac12\rho_{\chi_i}\rho_{\Psi_i}+\tfrac14\rho_{\Psi_i}^2\right]\\
+&\quad+\sum_{i,n}w_n\left[\frac{\|W_{i+n}-W_i\|^2}{722}
++\frac{\|\chi_{i+n}-\chi_i\|^2}{2}\right].
+\end{align*}
+The corresponding local accelerations in lattice units are
+\begin{align}
+a_{\Psi_i}&=-S_i\Psi_i-\frac{2}{361}(G_i\times\overline\chi_i),\label{eq:psi}\\
+a_{\chi_i}&=-\left[\rho_{\Psi_i}+\frac{3(\rho_{\chi_i}-361)^5}{19^8}\right]\chi_i
+-\frac{2}{361}(\overline\Psi_i\times G_i)-2H_i.\label{eq:chi}
+\end{align}
+The overbar is componentwise conjugation; the last term is the full vector spring. The centered rule is the simultaneous native update
+\begin{equation}
+q_i^{j+1}=2q_i^j-q_i^{j-1}+h^2a_q(q^j)_i,\qquad q=(\Psi,\chi).
+\label{eq:step}
+\end{equation}
+\subsection{New: action equivalence}
+The first edition began with the accelerations and the centered recurrence. The new \path{ActionBridge/Equivalence.lean} establishes that the actual two-step action equals the repacked core action (\texttt{sameAction}). For nonzero step on a finite C19 geometry with reverse bonds, stationarity under independent real variations of both complex fields at all sites is equivalent to the full update (\texttt{stationary\_iff}):
+\[
+\operatorname{stationary}(g,h,q^{j-1},q^j,q^{j+1})
+\quad\Longleftrightarrow\quad
+q^{j+1}=\operatorname{push}(g,h,q^{j-1},q^j).
+\]
+No restriction to a selected mode is used in the finite equivalence. For an unbounded axial line, the proof restricts each local neighborhood to a periodic cubic patch of side three. The proposed value at each center must extend to a stationary next layer on its finite patch. The theorem \texttt{axial\_iff} equates this local condition to the axial update, without assuming a finite infinite-lattice action sum. The theorem \texttt{populated\_iff} establishes the same equivalence for the earlier circular-sector layers while allowing the next full state to vary freely. This is a discrete variational statement, not an empirical conservation measurement or a numerical proof of global stability.
+
+\section{The original finite axial pulse}
+Let the fields be constant across transverse planes and write the axial coordinate as $k$. For each axial sign the projected weight is $2+4=6$; zero axial offsets cancel. The circular sector is
+\begin{align*}
+V(a,b)&=(a,b,-\mathrm{i}b),\quad
+\Psi=V(a,b),\quad\chi=V(r,u),\quad J=rb-ua,\\
+(Df)_k&=-6(f_{k+1}-2f_k+f_{k-1}),\quad DW=(0,\mathrm{i}DJ,DJ).
+\end{align*}
+Here $\mathrm{i}$ is the imaginary unit; $u$ is the earlier paper's transverse amplitude, not an inferred shift. The law closes exactly under the stated symmetry. With $K=\rho_\Psi+3(\rho_\chi-361)^5/19^8$, its transverse acceleration is
+\[
+a_u=-Ku+\frac{2}{361}(DJ)\overline a-2Du .
+\]
+The material amplitudes $a,b$ and longitudinal regulator $r$ also evolve; they are not frozen background fields. For the original experiment $h^2=1/12$. A single prepared history includes far and near traveling pulses, a local reference and a material dial, with the following launch labels and sites:
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+Record & Source site & Launch layer & Receiver & Leading layer\\
+\midrule
+Far & 0 & 0 & 4 & 4\\
+Near & 32 & 2 & 34 & 4\\
+Reference & 64 & 4 & 64 & 4\\
+\bottomrule
+\end{tabular}
+\end{center}
+The inverse centered rule determines earlier layers for the delayed launch; all later layers follow the same free evolution. The seams at 16, 48 and 80 are outside the relevant finite axial influence cones. Shared phases, ordering and synchronized comparison of the separated records are part of the construction. The separate material clock at 96 has equal-magnitude, oppositely rotating matter components with $r=u=0$ initially. Its phase interval parameter is $\varphi=\pi/8$, and its beat is $R_d^2\exp(2\mathrm{i}j\varphi)$ with $R_d^2=8(1-\cos\varphi)$. The consecutive mark gaps agree with the dial and equal $d=e=\pi/2$. No remote astronomical observer is constructed.
+
+\subsection{Leading mark and trailing response}
+At first contact the transverse field is $U=\sqrt{722/5}T$ for a unit complex phase mark $T$, the longitudinal component is zero and the previous transverse sample vanishes. The next sample is $(v-\mathrm{i}A)U$. With $\rho_\chi=1444/5$, the radial contribution per unloaded step and prepared trailing coefficient are
+\[
+\delta=-h^2\frac{3(1444/5-361)^5}{19^8}=\frac{361}{12500},
+\qquad A=25\delta.
+\]
+The spring coefficient $12h^2=1$ transmits the leading mark. At the loaded receiver $a=b=p$ the local and reciprocal area terms make one subtraction, $D_p=(3+24/361)p^2/12$. For $p\in[1/16,1/3]$ and path length $N=2,4$ the solution gives
+\[
+v_N=A+N\delta-D_p,\qquad 0<D_p<\delta.
+\]
+Thence $v_4-v_2=2\delta$, independent of load. The decrement in observed phase with growing $v_N$ supplies the mathematical shift. The discrete wave identities retain the native source term $-Ku+2(DJ)\overline a/361$; they are not a source-free Maxwell equation in this loaded region.
+
+\subsection{Phase and inferred rate}
+Let $\Delta(f,g)=\arg(\overline f g)$ and let the material beat be $b\overline a$. The selected helicity uses the optical phase in the order fixed by the original paper. The exact phase and the positive material beat advance give
+\[
+\theta(v)=\arctan(A/v),\quad
+C(p)=\arctan\left(\frac{1}{(3p^2+1444/5)/12-3}\right),\quad
+F_N=\frac{\theta(v_N)}{C(p)},\quad
+F_0=\frac{\pi/4}{C(p)}.
+\]
+$F_0$ denotes the emitted reference, not the loaded receiver expression at $N=0$. Define $x=1-F_2/F_0$, $y=1-F_4/F_0$, $z_2=x/(1-x)$, $z_4=y/(1-y)$. All admitted loads yield $0<x<y\le1/10$ and positive ordered $z_2,z_4$ (Lean theorem \texttt{VersionOne.observedFamily}). With $d=e=\pi/2$ the inferred recent and earlier mean changes are
+\[
+R_r=x/d,\qquad R_e=(y-x)/e,\qquad R_r-R_e=(2x-y)/d.
+\]
+At $p=1/16$, $20R_e\le19R_r$ with both rates positive (\texttt{fixedExample}); at $p=1/3$, $R_r\le R_e$ (\texttt{control}). The first-edition rounded values are reproduced here for comparison, not treated as independent numerical measurements.
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+Load & $z_2$ & $z_4$ & $R_r$ & $R_e$ & $R_e/R_r$\\
+\midrule
+$1/16$ & 0.05057 & 0.10301 & 0.03064 & 0.02881 & 0.94025\\
+$1/3$ & 0.02604 & 0.07802 & 0.01615 & 0.02992 & 1.85224\\
+\bottomrule
+\end{tabular}
+\end{center}
+Two ordered shifts constrain first differences; their comparison does not determine the ordering of mean rates. It does not yield any continuous second derivative.
+\section{Fit compatibility versus parameter prediction}
+For the specified spatially flat matter-plus-constant comparison, let $m\in[0,1]$ be the matter fraction and $H>0$ a common inverse time scale. With deficit $u=1-a$, the lookback integral is
+\[
+I(m,l,r)=\int_l^r\sqrt{\frac{1-u}{m+(1-m)(1-u)^3}}\,du.
+\]
+The two fitting equations are $I(m,0,x)=Hd$ and $I(m,x,y)=He$. In \texttt{selectedFit}, the target $m=6/19$ is supplied in advance; continuity in load $p$ gives a preparation for which the equations hold and strict ratio comparison gives uniqueness in $[0,1]$ for those fixed data. Flatness gives complement $13/19$. The companion \texttt{RedTeam.anyTarget} proves that each target in $[0,1/3]$ can be fitted by some preparation. This is a compatibility construction, not a selection principle or an inferred fraction independent of the preparation.
+Changing the optical observable to the temporal electric difference of the same brief history reverses the inferred shift sign in the stated fitted case (\texttt{oppositeSigns}). That difference and the transverse field amplitude are distinct measurement conventions. A physical instrument would require an independent calibration of both its observable and its time window.
+
+\section{New: common forward power shares}
+The axial example uses the $chi$-spring-bond optical power through a forward plane, not a count of nonzero matter-current bonds. At each of the three stations, let $P_f$ and $P_e$ be power on forward face and forward edge bonds. The axial restriction makes the unweighted power common, say $P_*$, across the five forward links; one face has weight 2 and four edges weight 1. The accepted theorem \texttt{Forward.powerParts} gives
+\[
+P_f=2P_*,\qquad P_e=4P_*,\qquad P_f+P_e=P_{\rm total}.
+\]
+Theorem \texttt{Forward.stations} verifies $P_{\rm total}>0$ at sites 64, 34 and 4 on layer 4 for every $p\in[1/16,1/3]$. Thus
+\[
+\frac{P_f}{P_{\rm total}}=\frac13,\qquad
+\frac{P_e}{P_{\rm total}}=\frac23,\qquad
+\frac{P_f}{P_{\rm total}}\ne\frac6{19}.
+\]
+The headline theorem \texttt{sameSharesOppositeRates} combines these identities with the two endpoint rate inequalities. They share the same power fractions despite differing rate orderings. In the separate proof \texttt{commonSharesAnyTarget}, any supplied $m\in[0,1/3]$ has a correctly prepared history with all three power fractions and the ordered inferred shifts. Neither the geometric transport split nor the unique fit for fixed data selects the matter fraction. These are finite axial optical transfer identities.
+
+\section{New: reading the original pulse with matter alone}
+For the original pulse construction, the extension \texttt{PulsePickup.lean} adds a calibrated downstream material reading. At a receiving site $k$, write $a_0=a(k,j)$, $a_1=a(k,j+1)$, $b_1=b(k,j+1)$, and $a_2'=a(k+1,j+2)$. The downstream material is initially blank, and the incident normalization and common phase are supplied. The identity for the meter is
+\[
+\mathcal M(a_0,a_1,b_1,a_2')=
+\operatorname{Re}\left(
+\frac{(5/4)a_2'+(4/361)a_0^2 b_1}{a_1}
+\right).
+\]
+Here the denominator is the following longitudinal material amplitude, nonzero in the admitted construction. The theorem \texttt{Pickup.invert} yields $v_N-A$ for the prepared receiver using the actual downstream second response, and \texttt{sameWorld} proves the result for both receivers on the single original history. Theorem \texttt{readMeter} recovers the modeled phase frequency from this meter and the local material beat; \texttt{ordered} proves the positive ordered inferred shifts from these material inputs. The reference standard and pulse normalization remain calibration data, not unrestricted measurements of an arbitrary traveling mode.
+
+\section{New: non-identifiability in a different occupied family}
+The next construction is not the original axial pulse. On a periodic quarter-turn C19 geometry, write $X(i)=\mathrm{i}^{i_0}$ and $Y Z(i)=\mathrm{i}^{i_1+i_2}$. Both matter and regulator are populated in the family
+\[
+\Psi_i=V(a\,YZ(i),b\,YZ(i)),\qquad
+\chi_i=V(0,z X(i)).
+\]
+For $p\in[1/16,1/3]$, the initial two layers have amplitudes specified by \texttt{FaceTest.startLayer} and \texttt{finishLayer}. The latter has optical amplitude $uR$ with $R=\sqrt{722/5}$, $|u|^2=10/9$, $\Re u>0$, $\Im u<0$. The material coefficients in the second layer are fixed by $p$ and independent of the choice of phase multiplier $u$. Free history is extended both backwards and forwards by the native recurrence; no external force is prescribed after the initial pair.
+
+At every site, the two choices
+\[
+u_{\rm low}=1-\mathrm{i}/3,\qquad u_{\rm high}=1/3-\mathrm{i}
+\]
+have identical squared norm $10/9$. Both satisfy the active, positive-clock, positive-optical-power hypotheses, the stipulated density growth below $361$, and the face-current support condition. The two layers give equal regulator density maps across the two histories. Their material taps, as defined in \texttt{FaceTest.taps}, are
+\[
+\left(\Psi^0_{i,0},\ \Psi^1_{i,0},\ \Psi^1_{i,1},
+\ \Psi^2_{j(i),0}\right),
+\]
+where $j(i)$ is the neighbor indexed 0 in the periodic grid. The last reading is the longitudinal output of one native push at the neighbor; it does not supply the later coherent transverse component at the origin used below. The theorem compares identical taps for every site, not merely one site. It also supplies identical original pickup inputs and the same clock advance $C_{\mathrm{face}}(p)>0$ (the native function \texttt{clk p} in this family).
+
+The optical line angle for this family is $\arctan(-\Im u/\Re u)$. Thus the two admitted frequencies are respectively $\arctan(1/3)/C_{\mathrm{face}}(p)$ and $\arctan(3)/C_{\mathrm{face}}(p)$:
+\[
+F_{\rm low}<\frac{\pi}{4C_{\mathrm{face}}(p)}<F_{\rm high}.
+\]
+The exact conjunction is \texttt{FaceTest.combined}. The accepted theorem \path{C19Pulse.Station.FacePickup.noDecoder} excludes any function of the specified clock, full two-layer density maps and material taps at all sites that always recovers the frequency on this illuminated counted family. Both histories have six current-carrying directed face bonds and zero edge area currents, yielding the counted fraction $6/19$ (including the center in the denominator). The optical forward power split in the same examples is instead $1/3$ and $2/3$. The counts, optical power and frequency are therefore distinct readouts. The no-decoder theorem does not forbid recovery from a richer record or all native field components.
+
+\section{New: delayed coherent readout on a calibrated subset}
+Fix the material load $p_0=1/16$, optical radius squared $722/5$, and the above fourth-quadrant arc $|u|^2=10/9$. In \texttt{ActionBridge/Receiver.lean}, the two freely succeeding layers of the exact action are constructed. The transverse material sample at the origin on layer 3 has the real-linear structure
+\[
+w=O+Lu+J_*\overline u
+\]
+for calibrated complex coefficients $O,L,J_*$ depending on the fixed preparation. \texttt{nonsingular} establishes $|L|^2-|J_*|^2\ne0$, and \texttt{inverse} verifies the exact inverse
+\[
+u=\frac{\overline L(w-O)-J_*\overline{(w-O)}}{|L|^2-|J_*|^2}.
+\]
+A shared unit phase $c$ multiplying all three recorded matter samples cancels after normalizing the layer-3 reading by the conjugate of the known initial longitudinal reference and $p_0$. The beat is unchanged by that common phase. The theorem \texttt{material\_measurement} proves that the whole free history is illuminated, and for every admitted $u$ and common unit phase, the decoder recovers $u$, the material beat advance is positive, and the computed rate equals the modeled first-interval frequency.
+This proof fixes a calibrated family and uses information from two updates after the first interval ended. It does not make the earlier specified records sufficient, determine frequency for arbitrary loaded configurations, or establish a simultaneous physical receiver for a sustained propagating modulation.
+
+\section{Version and reproducibility}
+The first edition \cite{v1} is the six-page original preprint, version 1.0.0, published December 16, 2026 (Zenodo DOI \href{https://doi.org/10.5281/zenodo.25306923}{10.5281/zenodo.25306923}). Its original source checkpoint is \nolinkurl{af82ee47ec9f202b9628c8d51abd2cb74ddcc3f0}, LeanPool PR \href{https://github.com/LeanPool/lean-pool/pull/1392}{1392}. Version 1.1.0 retains its time intervals, initial preparations, phase formulas, endpoint comparisons, selected-fit qualification and opposite-observable control.
+
+The substantive additions are the native action equivalence, common forward-share theorem, material-only original pickup, separate no-decoder example and delayed calibrated recovery. The accepted LeanPool extension is PR \href{https://github.com/LeanPool/lean-pool/pull/1443}{1443}, merge \nolinkurl{bb5157f0f70bf326aa913a00310efc2ad77979ad}; intermediate \href{https://github.com/LeanPool/lean-pool/pull/1396}{1396} is a streamlining update rather than a separate physical result. The verified card \href{https://github.com/LeanPool/lean-pool/blob/main/LeanPool/projects/c19-pulse.yaml}{c19-pulse} identifies the accepted source \url{https://github.com/gpartin/LeanDarkEnergyDerivation/tree/5784648612342c54cf701dff215f066fd07ae6b1}, entry \texttt{LeanPool.C19Pulse}. It lists the four original theorems and the three extension headlines \texttt{Forward.sameSharesOppositeRates}, \texttt{FacePickup.noDecoder} and \texttt{FacePickup.Receiver.material\_measurement}.
+The owner repository's independently verified main snapshot at revision time is \url{https://github.com/gpartin/LeanDarkEnergyDerivation/tree/28364541d2b0744b694c8caba5502c562128ce2c}. After the accepted proof snapshot, owner main pins the C19Core action bridge at \nolinkurl{08d4e14fc0b26857a08f631224cb58794a5abeae} and adds citation/archive documentation. The V1 sealed bundle and its 163-entry checksum list remain unchanged. Those administrative updates are not additional theorem claims.
+
+Using that public owner checkpoint, Git, Python 3.10 or newer, elan, Lean 4.35.0-rc2 and committed Mathlib \nolinkurl{065356127b1dc0016f66b7283ce0ce2c4055aa55}, obtain a sibling C19Core checkout (the verifier reads the exact pinned source blobs). Run:
+\begin{verbatim}
+lake exe cache get
+python -X utf8 ActionBridge/verify.py --core ../C19Core
+\end{verbatim}
+The V1-only comparison remains reproducible with:
+\begin{verbatim}
+lake build LeanDarkEnergy.VersionOne
+lake env lean VersionOneAudit.lean
+lake env lean checks/RemoteRedTeam.lean
+\end{verbatim}
+The extension verifier checks original V1 file integrity and reruns its dependency and adversarial audits, checks the additional shared-power counterexample, compiles the two bridge modules and audits named and compiled declarations. Allowed foundations are \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. Look for \texttt{ACTION\_BRIDGE\_PASS}. The public main's proof verification and proof discovery checks were successful at the cited checkpoint. LeanPool targets its pinned Lean 4.36.0 build.
+
+\section*{Scope, provenance and license}
+The results concern finite synchronized inference in stated discrete histories. They do not prove observed astronomical redshift, infinite expansion, a unique cosmological density fraction, a general optical receiver, or physical identification of the model with our universe. They neither replace the original temporal-difference sign counterexample nor remove the need for calibrated traveling signals. G. D. Partin directed the research and selected the framework. AI assistants produced most of the formalization and port and assisted with this manuscript. The article and its editable source are licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}, preserving the first edition's license. The separately hosted software retains its own license.
+\begin{thebibliography}{9}
+\bibitem{v1} G. D. Partin, \emph{Ordered pulse shifts and opposite rate comparisons in a cubic lattice}, version 1.0.0, Zenodo (2026), \url{https://doi.org/10.5281/zenodo.25306923}.
+\bibitem{core} G. D. Partin, \emph{Clock Green function and free waves of a reciprocal cubic lattice action}, C19FieldSectors, Zenodo, \url{https://doi.org/10.5281/zenodo.24899715}.
+\bibitem{hogg} D. W. Hogg, \emph{Distance measures in cosmology}, section 10 (1999), \url{https://arxiv.org/abs/astro-ph/9905116}.
+\bibitem{artifact} G. D. Partin, \emph{LeanDarkEnergyDerivation}, Lean 4 research artifact, \url{https://github.com/gpartin/LeanDarkEnergyDerivation}.
+\bibitem{pool} LeanPool, \emph{C19Pulse project card}, and merged pull requests 1392, 1396, 1443, \url{https://github.com/LeanPool/lean-pool}.
+\bibitem{lean} L. de Moura and S. Ullrich, \emph{The Lean 4 Theorem Prover and Programming Language}, CADE-28 (2021), \url{https://doi.org/10.1007/978-3-030-79876-5_37}.
+\end{thebibliography}
+\end{document}
