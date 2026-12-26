@@ -84,3 +84,5 @@ EdgeShares.split_near, shares and three_tests retain their exact statements. Sco
 StorageContinuity.open_bounds, allocation and pooled retain their exact statements. Scoped transparency and explicit scalar constants and positive finite-sum typing avoid unnecessary unfolding. Original bytes and active digest remain independently verified.
 
 MovingBudget.all_assignments retains its exact statement. Scoped transparency and an explicit positivity proof prevent elaboration from unfolding concrete energy terms. Original bytes and active digest are checked independently.
+
+Use explicit typed continuity and finite-sum positivity with local opacity to preserve Lean 4.36 proof elaboration.
