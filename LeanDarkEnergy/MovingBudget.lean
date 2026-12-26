@@ -96,12 +96,17 @@ theorem moving_budget (N : ℕ) (hn : 8192 ≤ N) (eps : ℝ) (he : 0 < eps) :
   · exact (amount_pos _ (h.2 _ le).1).ne'
 
 
+section
+attribute [local irreducible] grid motion totalH restH selfU shared
+
 theorem all_assignments (p : Pair) (h : strictBudget p)
     (part : ℝ) (a : 0 ≤ part) (b : part ≤ shared grid p.2) :
     let m := motion p + selfU p.2 + part
     let v := restH p + (shared grid p.2 - part)
     m+v = totalH p ∧ 6/19 < m/totalH p ∧ v/totalH p < 13/19 ∧ restH p ≤ v := by
-  have u : 0 ≤ selfU p.2 := Finset.sum_nonneg fun _ _ => by positivity
+  have u : 0 ≤ selfU p.2 := by
+    unfold selfU
+    exact Finset.sum_nonneg fun _ _ => by positivity
   have j := allocation p h (motion p + selfU p.2 + part) (by linarith)
   dsimp only
   refine ⟨by rw [decomposition]; ring,j.1,?_,by linarith⟩
@@ -109,5 +114,6 @@ theorem all_assignments (p : Pair) (h : strictBudget p)
         totalH p - (motion p + selfU p.2 + part) by rw [decomposition]; ring]
   exact j.2.1
 
+end
 end
 end LeanDarkEnergy.Stored

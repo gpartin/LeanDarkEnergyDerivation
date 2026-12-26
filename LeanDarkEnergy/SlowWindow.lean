@@ -118,6 +118,9 @@ theorem lower (dt : ℝ) (ht : 0 < dt) (x : History)
 def record (dt d : ℝ) (u : ℂ) (a : ℝ) (n : ℕ) :=
   layers phase d (run dt d u a n)
 
+section
+attribute [local irreducible] grid well fraction faces window push
+
 theorem recovery (dt d : ℝ) (ht : 0 < dt) (hd : 0 < d) (hm : d ≤ 1/16)
     (u : ℂ) (hi : u.im ≠ 0) (N : ℕ)
     (long : 1/8 ≤ scale dt d*N*(N+1)) (short : scale dt d*N*(N+1) ≤ 1/4) :
@@ -154,10 +157,14 @@ theorem recovery (dt d : ℝ) (ht : 0 < dt) (hd : 0 < d) (hm : d ≤ 1/16)
   refine ⟨a,ha,live,?_,?_⟩
   · intro n hn
     obtain ⟨f,w,c,_⟩ := info n hn
-    refine ⟨f,w,c,lower dt ht _ live _ (Nat.succ_pos n) ?_⟩
-    intro j hj
-    obtain ⟨_,p,q,_⟩ := info j (lt_of_le_of_lt (Nat.le_of_lt_succ hj) hn)
-    exact ⟨p,q⟩
+    have good : ∀ j < n+1, 0 < well (record dt d u a j).2 ∧
+        4/5 < fraction grid (record dt d u a j).2 := by
+      intro j hj
+      have h := info j (lt_of_le_of_lt (Nat.le_of_lt_succ hj) hn)
+      exact ⟨h.2.1,h.2.2.1⟩
+    have hw : 4/5 < window dt (record dt d u a) (n+1) :=
+      lower dt ht (record dt d u a) live (n+1) (Nat.succ_pos n) good
+    exact ⟨f,w,c,hw⟩
   · have ramp : ∀ n ≤ N, scale dt d*n/3 ≤ (run dt d u a n).v ∧
         (run dt d u a n).y ≤ 1-scale dt d*n*(n+1)/6 := by
       intro n
@@ -185,5 +192,6 @@ theorem five_thousand :
     (by norm_num) Complex.I (by simp) 5000 (by norm_num [scale]) (by norm_num [scale])
   exact ⟨a,ha,fun n hn => ⟨(h n hn).1,(h n hn).2.2.2⟩,k⟩
 
+end
 end
 end LeanDarkEnergy.SlowWindow

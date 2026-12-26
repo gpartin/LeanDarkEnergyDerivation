@@ -17,6 +17,9 @@ noncomputable section
 open LeanDarkEnergy.Regional LeanDarkEnergy.PopulationBound LeanDarkEnergy.Stored
 open Complex (normSq)
 
+section
+attribute [local irreducible] grid totalH restH whole bg Q motion total vel
+
 /-- No constraint on spatial distribution. E may be a common exact energy
     or a strict upper envelope including the entire observed drift. -/
 theorem pooled_bound (p : Pair) (N : ℕ) (hn : 0 < N) (E : ℝ)
@@ -34,8 +37,9 @@ theorem pooled_bound (p : Pair) (N : ℕ) (hn : 0 < N) (E : ℝ)
     rw [← Finset.sum_sub_distrib]
     have k (n : ℕ) (h : n ∈ Finset.range N) : 18*|Q p| ≤
         totalH (runFrom p n) - restH (runFrom p n) := by
-      have q : Q (runFrom p n) = Q p := congrArg ((64:ℝ)*·)
-        (Clump.conserved grid tick _ (free_from p) n)
+      have q : Q (runFrom p n) = Q p := by
+        unfold Q
+        exact congrArg ((64:ℝ)*·) (Clump.conserved grid tick _ (free_from p) n)
       rw [← q]
       exact charge_budget _ 18 (chi_floor _ ((cap _ (Finset.mem_range.mp h)).trans_lt small))
     simpa using (Finset.sum_le_sum (s:=Finset.range N) k)
@@ -77,5 +81,6 @@ theorem allocation_floor (p : Pair) (a r : ℝ) (ha : 0 ≤ a) (hr : r^2 ≤ a*1
   rw [abs_of_nonpos h,mul_neg,← neg_mul]
   exact one (-r) (neg_sq _)
 
+end
 end
 end LeanDarkEnergy.Matched

@@ -190,16 +190,19 @@ theorem forward (i : ℤ) : 0 < (f.obs i).energy := by
   rw [ite_eq_left (show c19Coord 0 0 = 1 by decide)]
   exact h 0 (by decide)
 
+attribute [local irreducible] obs A q o s
+
 theorem detector (i : ℤ) : valid (f.obs i) ∧
     (f.obs i).clock = Real.arctan (dt/(1-dt^2*125)) ∧
     (9/10)*s < (f.obs i).line ∧ (f.obs i).line < s := by
   have e := phases (f.prepared i) (by norm_num [dt])
-  have l : (f.obs i).line = Real.arctan (s / f.A i) := e.1
-  have k : (f.obs i).clock = Real.arctan (dt/(1-dt^2*125)) := e.2
+  have l : (f.obs i).line = Real.arctan (s / f.A i) := by simpa only [obs,A] using e.1
+  have k : (f.obs i).clock = Real.arctan (dt/(1-dt^2*125)) := by simpa only [obs] using e.2
   have sp : 0 < s := by linarith [sBand.1]
   obtain ⟨a,b⟩ := f.A_bound i
   have p : 0 < f.A i := by linarith
   have h := div_pos sp p
+  unfold valid
   refine ⟨⟨?_,?_,f.forward i⟩,k,?_,?_⟩
   · rw [k,Real.arctan_pos]
     norm_num [dt]
@@ -214,7 +217,7 @@ theorem detector (i : ℤ) : valid (f.obs i) ∧
     rw [l]
     refine lt_of_lt_of_le ?_ r
     rw [lt_div_iff₀ (by positivity)]
-    refine lt_trans (mul_lt_mul_of_pos_left sq (by positivity)) ?_
+    refine lt_trans (mul_lt_mul_of_pos_left sq (mul_pos (by norm_num) sp)) ?_
     rw [lt_div_iff₀ p]
     nlinarith [mul_lt_mul_of_pos_left b sp]
   · rw [l]

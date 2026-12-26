@@ -108,13 +108,15 @@ def localFit (f : Profile) (m : ℝ) : Prop :=
     ∃ H, fitsBoth x y d e m H ∧
       ∀ n G, n ∈ Icc (0:ℝ) 1 → fitsBoth x y d e n G → n = m
 
+attribute [local irreducible] weight den span gap fitsBoth Profile.obs Profile.q Profile.o dropAt earlier recent
+
 /-- Any allowed comparison fraction can be reached by varying the
 intermediate preparation. Thus fitting one is not a selection law. -/
 theorem compatible {m : ℝ} (hm : m ∈ Icc (0:ℝ) (1/3)) :
     ∃ f : Profile, localFit f m := by
   obtain ⟨p,y,z,cont⟩ := spanOfColors
-  have ep : 0 < earlier := Real.arctan_pos.mpr (by norm_num [dt])
-  have dp : 0 < recent := Real.arctan_pos.mpr (by norm_num [dt])
+  have ep : 0 < earlier := by unfold earlier; exact Real.arctan_pos.mpr (by norm_num [dt])
+  have dp : 0 < recent := by unfold recent; exact Real.arctan_pos.mpr (by norm_num [dt])
   have w := positive (m:=m) ⟨hm.1,by linarith [hm.2]⟩ le_rfl p y
   let g (u : ℝ) := -gap (dropAt u) (dropAt 10) recent earlier m
   have cg : ContinuousOn g (Icc 10 11) := by
@@ -122,6 +124,7 @@ theorem compatible {m : ℝ} (hm : m ∈ Icc (0:ℝ) (1/3)) :
       (spanEndpoints m).comp_continuousOn (continuousOn_const.prodMk cont)
     have b : ContinuousOn (fun u => span m (dropAt u) (dropAt 10)) (Icc 10 11) :=
       (spanEndpoints m).comp_continuousOn (cont.prodMk continuousOn_const)
+    unfold g gap
     exact ((continuousOn_const.mul a).sub (continuousOn_const.mul b)).neg
   have left : g 10 < 0 := by
     simp only [g,gap,show span m (dropAt 10) (dropAt 10) = 0 by simp [span],mul_zero,sub_zero]

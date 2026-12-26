@@ -22,6 +22,8 @@ theorem spanEndpoints (m : ℝ) : Continuous (fun p : ℝ × ℝ => span m p.1 p
   rw [eq]
   exact (c.comp continuous_snd).sub (c.comp continuous_fst)
 
+attribute [local irreducible] weight den span gap fitsBoth
+
 /-- A sufficient rule for any family. The sign and admissibility hypotheses
 must hold on one parameter interval. The time scale is common to both bins. -/
 theorem fixedFraction {m a b : ℝ} (hm : m ∈ Icc (0:ℝ) 1) (ab : a ≤ b)
@@ -39,11 +41,13 @@ theorem fixedFraction {m a b : ℝ} (hm : m ∈ Icc (0:ℝ) 1) (ab : a ≤ b)
       (spanEndpoints m).comp_continuousOn (continuousOn_const.prodMk cx)
     have q : ContinuousOn (fun t => span m (x t) (y t)) (Icc a b) :=
       (spanEndpoints m).comp_continuousOn (cx.prodMk cy)
+    unfold g gap
     exact (ce.mul p).sub (cd.mul q)
   obtain ⟨t,ht,zero⟩ := intermediate_value_Icc ab c (show (0:ℝ) ∈ Icc (g a) (g b) from
     ⟨left,right⟩)
   obtain ⟨p,q,u,h,_⟩ := valid t ht
   have fit : fitsBoth (x t) (y t) (d t) (e t) m (span m 0 (x t)/d t) := by
+    unfold fitsBoth
     refine ⟨div_pos (positive hm le_rfl p (q.le.trans u)) h,
       (div_mul_cancel₀ _ h.ne').symm,?_⟩
     unfold g gap at zero

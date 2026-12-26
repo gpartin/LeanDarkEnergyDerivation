@@ -68,6 +68,9 @@ def supported (q : State Site) :=
   0 < well q ∧ directed q ∧ well q < 400*drag false grid q ∧
   well q/20 < resistance grid q ∧ resistance grid q < 5/6*well q
 
+section
+attribute [local irreducible] grid well drag directed
+
 theorem regular_support (q : ℝ → State Site) (hq : regular q)
     (h : supported (q 0)) : ∀ᶠ e : ℝ in 𝓝 0, supported (q e) := by
   have hw := cont_well q hq
@@ -81,6 +84,8 @@ theorem regular_support (q : ℝ → State Site) (hq : regular q)
     (cont_drag false q hq)).continuousAt c).and ?_
   exact ((hw.div_const _).continuousAt.eventually_lt hr.continuousAt l).and
     (hr.continuousAt.eventually_lt (continuous_const.mul hw).continuousAt u)
+
+end
 
 theorem center_support {d : ℝ} {N : ℕ} (h : Horizon d N) (n : ℕ) (hn : n ≤ N) :
     supported (trace d n).2 := by

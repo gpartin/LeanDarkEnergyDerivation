@@ -99,6 +99,8 @@ theorem rateEnds :
       linarith only [k,b,Real.arctan_le_self s.le]
     apply aux <;> norm_num [boost,drag,amp,deltaW]
 
+attribute [local irreducible] weight den span gap fitsBoth loss boost
+
 /-- A single material preparation works for any common positive
 clock unit on the two equal age intervals. -/
 theorem selectLoad :
@@ -108,6 +110,7 @@ theorem selectLoad :
     have pos (p) (hp : p ∈ domain) : boost p n ≠ 0 := by
       obtain ⟨_,_,_,h,u,v,_⟩ := bounds hp
       rcases hn with rfl|rfl <;> linarith
+    unfold loss
     exact continuousOn_const.sub ((Real.continuous_arctan.comp_continuousOn
       (continuousOn_const.div bn.continuousOn pos)).div_const (phase amp))
   let G := fun p => gap (loss p 2) (loss p 4) 1 1 (6/19)
@@ -118,6 +121,7 @@ theorem selectLoad :
       (spanEndpoints _).comp_continuousOn (continuousOn_const.prodMk a)
     have t : ContinuousOn (fun p => span (6/19) (loss p 2) (loss p 4)) domain :=
       (spanEndpoints _).comp_continuousOn (a.prodMk b)
+    unfold G gap
     exact ((continuousOn_const.mul r).sub (continuousOn_const.mul t)).neg
   obtain ⟨x,y,z⟩ := colors (p:=1/16) (by constructor <;> norm_num)
   obtain ⟨u,v,w⟩ := colors (p:=1/3) (by constructor <;> norm_num)

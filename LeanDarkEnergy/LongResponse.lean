@@ -48,6 +48,9 @@ theorem reserve (h : LongRun d N) (n : ℕ) (hn : n ≤ N) :
   unfold faceRate
   linarith only [mul_lt_mul_of_pos_left v (by positivity : 0 < count*(radius d y)^2)]
 
+section
+attribute [local irreducible] grid well drag inc stepChi move
+
 theorem reserve_near (q : ℝ → State Site) (hq : regular q)
     (p : resistance grid (q 0) < 3/10*well (q 0)) :
     ∀ᶠ e in 𝓝 (0:ℝ), resistance grid (q e) < 3/10*well (q e) := by
@@ -67,7 +70,9 @@ theorem above (x : History) (N : ℕ) (ha : active N x)
   have ht : 0 < tick := by norm_num [tick]
   have step (i : ℕ) (hi : i < N) :
       7/10*(2*tick^2*well (x i).2) < inc (x (i+1))-inc (x i) := by
-    have m (a b : Site → C3) : 0 ≤ move a b := Finset.sum_nonneg fun _ _ => positive_density _
+    have m (a b : Site → C3) : 0 ≤ move a b := by
+      unfold move
+      exact Finset.sum_nonneg fun _ _ => positive_density _
     have kn : 0 ≤ kinematic grid tick (x i) := add_nonneg (m _ _) (m _ _)
     rw [ha.2.1 i,ledger_step,signed,add_sub_cancel_right,CollectiveResponse.native]
     linarith only [kn,mul_lt_mul_of_pos_left (h i hi) (sq_pos_of_pos ht)]
@@ -103,16 +108,18 @@ theorem above_near (N : ℕ) (hn : 8192 ≤ N) (s : Site → ℝ) (hs : ∑ i, s
       resistance grid (perturbed d s e i.val).2 < 3/10*well (perturbed d s e i.val).2 := by
     rw [Filter.eventually_all]
     intro i
-    apply reserve_near _ (continuous_family grid tick d turn0 (seed d) phase s i.val).2
     have k : perturbed d s 0 i.val = trace d i.val :=
       at_center grid tick d turn0 (seed d) phase s unit symbol hd
         (by rw [spin]; norm_num) (by unfold seed; positivity) i.val
-    unfold perturbed at k
-    rw [k]
-    exact reserve h i.val i.isLt.le
+    have p : resistance grid (perturbed d s 0 i.val).2 < 3/10*well (perturbed d s 0 i.val).2 := by
+      rw [k]
+      exact reserve h i.val i.isLt.le
+    exact reserve_near (fun e => (perturbed d s e i.val).2)
+      (continuous_family grid tick d turn0 (seed d) phase s i.val).2 p
   filter_upwards [uneven N (by omega) s hs,good.filter_mono
     (nhdsWithin_le_nhds : 𝓝[>] (0:ℝ) ≤ 𝓝 0)] with e ok k
   exact ⟨ok.1,ok.2.1,above _ _ ok.1 (fun i hi => k ⟨i,hi⟩)⟩
 
+end
 end
 end LeanDarkEnergy.EdgeEvolution

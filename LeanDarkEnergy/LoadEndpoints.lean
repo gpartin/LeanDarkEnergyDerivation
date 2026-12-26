@@ -24,8 +24,20 @@ def sumOver (N : ℕ) (x : History) (f : Pair → ℝ) :=
 
 theorem continuous_layers (d : ℝ) (n : ℕ) : smoothPair (fun a => familyAt d a n) := by
   obtain ⟨z,o,y,v⟩ := continuous_run tick d turn0 n
+  have oldChi : Continuous (fun a => ((radius d ((run tick d turn0 a n).y + (run tick d turn0 a n).v)) : ℂ)) := by
+    unfold radius
+    fun_prop
+  have newChi : Continuous (fun a => ((radius d (run tick d turn0 a n).y) : ℂ)) := by
+    unfold radius
+    fun_prop
+  have oldPsi (i : Site) : Continuous (fun a => ((1 : ℝ) : ℂ) * ((run tick d turn0 a n).old * phase i)) :=
+    continuous_const.mul (o.mul continuous_const)
+  have newPsi (i : Site) : Continuous (fun a => ((1 : ℝ) : ℂ) * ((run tick d turn0 a n).z * phase i)) :=
+    continuous_const.mul (z.mul continuous_const)
   constructor <;> constructor <;> intro i j <;> fin_cases j <;>
-    simp only [familyAt,layers,state,carrierState,transversePsi,axisChi,radius] <;> fun_prop
+    simp only [familyAt,layers,state,carrierState,transversePsi,axisChi] <;>
+    first | exact continuous_const | exact oldPsi i | exact newPsi i |
+      exact oldChi | exact newChi
 
 theorem continuous_sums (d : ℝ) (N : ℕ) :
     Continuous (fun a => sumOver N (familyAt d a) restH) ∧
@@ -65,6 +77,9 @@ theorem empty_load (d : ℝ) (N : ℕ) :
   apply zero_pair <;> intro i <;> funext j <;> fin_cases j <;>
     simp [familyAt,layers,state,carrierState,transversePsi,(zero n).1,(zero n).2]
 
+section
+attribute [local irreducible] grid totalH wellU selfU total cost shared vel
+
 theorem sum_pos (h : Horizon d N) (ha : 0 ≤ a) (hu : a ≤ seed d) (hn : 0 < N) :
     0 < sumOver N (familyAt d a) totalH := by
   apply Finset.sum_pos _ ⟨0,Finset.mem_range.mpr hn⟩
@@ -77,6 +92,7 @@ theorem sum_pos (h : Horizon d N) (ha : 0 ≤ a) (hu : a ≤ seed d) (hn : 0 < N
     nlinarith
   have rp : 0 < radius d (run tick d turn0 a i).y := by unfold radius; nlinarith [h.upper]
   have pos : 0 < wellU p.2 := by
+    unfold wellU
     apply Finset.sum_pos _ ⟨zeroSite,Finset.mem_univ _⟩
     intro j _
     change 0 < radialWell (density (axisChi (radius d (run tick d turn0 a i).y)))
@@ -84,12 +100,17 @@ theorem sum_pos (h : Horizon d N) (ha : 0 ≤ a) (hu : a ≤ seed d) (hn : 0 < N
     apply div_pos _ (by norm_num)
     rw [show (6:ℕ) = 2*3 by decide,pow_mul]
     exact pow_pos (sq_pos_of_ne_zero (by nlinarith)) 3
-  have nn (v : Site → C3) : 0 ≤ total v := Finset.sum_nonneg fun _ _ => positive_density _
-  have s : 0 ≤ selfU p.2 := Finset.sum_nonneg fun _ _ => by positivity
+  have nn (v : Site → C3) : 0 ≤ total v := by
+    unfold total
+    exact Finset.sum_nonneg fun _ _ => positive_density _
+  have s : 0 ≤ selfU p.2 := by
+    unfold selfU
+    exact Finset.sum_nonneg fun _ _ => by positivity
   have k : 0 ≤ cost grid p.2.chi := by rw [← split]; exact add_nonneg (nonnegative _ _ _) (nonnegative _ _ _)
   change 0 < totalH p
   rw [decomposition,restH,chiOnly,motion]
   linarith only [nn (vel p).psiDot,nn (vel p).chiDot,pos,s,k,nonneg_shared grid p.2]
 
+end
 end
 end LeanDarkEnergy.Stored

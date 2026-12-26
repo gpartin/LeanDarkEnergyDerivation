@@ -48,6 +48,9 @@ theorem a_scale (q : ℝ → Layer) (s : ℝ) (h : regularA q s) :
   · intro i j
     exact (analytic_cast (analyticAt_const.fun_sub (analyticAt_id (𝕜:=ℝ)))).fun_mul (h.2 i j)
 
+section
+attribute [local irreducible] grid areaResponse standardCross density
+
 set_option maxHeartbeats 800000 in
 theorem a_factored (f : ℝ → Pair) (s : ℝ) (h : pairA f s) :
     pairA (fun t => factored (1-t) (f t)) s := by
@@ -56,8 +59,11 @@ theorem a_factored (f : ℝ → Pair) (s : ℝ) (h : pairA f s) :
     let v := fun t => times (1-t) (q t)
     have hv : regularA v s := a_scale q s h.2
     obtain ⟨⟨rp,rc⟩,hp,hc⟩ := h
-    have ha := a_response (fun t => crossAreaField (v t))
-      (fun i => a_cross (fun t => (v t).chi i) (fun t => (v t).psi i) (hv.2 i) (hv.1 i))
+    have ha (i : Site) (j : Fin 3) :
+        AnalyticAt ℝ (fun t => areaResponse grid (v t) i j) s := by
+      unfold areaResponse
+      exact a_response (fun t => crossAreaField (v t))
+        (fun i => a_cross (fun t => (v t).chi i) (fun t => (v t).psi i) (hv.2 i) (hv.1 i)) i j
     have hh := a_response (fun t => (q t).chi) hc
     have hd (i : Site) := a_density (fun t => (v t).psi i) (hv.1 i)
     have hb (i : Site) := a_density (fun t => (v t).chi i) (hv.2 i)
@@ -75,6 +81,8 @@ theorem a_factored (f : ℝ → Pair) (s : ℝ) (h : pairA f s) :
       unfold v q at hd hb ht
       unfold q at hh
       fun_prop
+
+end
 
 theorem a_iter (p : Pair) (s : ℝ) (n : ℕ) :
     pairA (fun t => (factored (1-t))^[n] (aux p t)) s := by

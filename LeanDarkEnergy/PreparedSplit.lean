@@ -108,6 +108,17 @@ theorem balance (r e : ℝ) (z : ℂ) :
 
 def intensity (r e : ℝ) := 624*e^2 / (6*(r^2+e^2)-(168/361)*r^2)
 
+private theorem step_of_positive_budget {T : Type} [Fintype T]
+    (g : C19Lattice T) (q : State T) (hb : 0 < budget g q) :
+    ∀ dt : ℝ, 0 < dt → total q.chi < total (stepChi g q q.chi dt) := by
+  intro dt ht
+  have hs : 0 < well q - (load q + cost g (crossAreaField q)/chi0^2 + cost g q.chi) := by
+    simpa only [budget, sub_sub] using hb
+  exact reserve_suffices g q q.chi dt ht le_rfl (sub_pos.mp hs)
+
+section
+attribute [local irreducible] init grid load well budget resistance drag total stepChi crossAreaField
+
 theorem prepared (r e : ℝ) (z : ℂ) (hr : 0 < r) (he : 0 < e)
     (hz : Complex.normSq z = intensity r e)
     (enough : (r^2+e^2)*intensity r e+(48/361)*r^2*intensity r e+48*e^2 < restore r e) :
@@ -128,7 +139,8 @@ theorem prepared (r e : ℝ) (z : ℂ) (hr : 0 < r) (he : 0 < e)
     unfold areaCost
     rw [hz]
     linarith [mul_lt_mul_of_pos_left enough count_pos]
-  refine ⟨?_,hb,?_,?_,?_⟩
+  have hs := step_of_positive_budget grid (init r e z) hb
+  refine ⟨?_,hb,hs,?_,?_⟩
   · have ht := (balance r e z).mpr (by rw [hz,intensity,mul_div_cancel₀ _ hd.ne'])
     have hpos : 0 < resistance grid (init r e z) := by
       unfold resistance
@@ -137,10 +149,7 @@ theorem prepared (r e : ℝ) (z : ℂ) (hr : 0 < r) (he : 0 < e)
       positivity
     apply (div_eq_iff hpos.ne').mpr
     linarith
-  · intro dt ht
-    apply reserve_suffices _ _ _ _ ht le_rfl
-    unfold budget at hb
-    linarith
+
   · intro i
     have h := flow r e z i 0
     rw [hz] at h
@@ -169,6 +178,8 @@ theorem witness :
   · rw [sampleZ,Complex.normSq_ofReal,← sq,Real.sq_sqrt]
     norm_num [intensity,sampleR,sampleE]
   · norm_num [intensity,restore,sampleR,sampleE]
+
+end
 
 open LeanDarkEnergy.SlowRelease LeanDarkEnergy.FlatZoom
 open LeanDarkEnergy.CapacityBridge LeanDarkEnergy.SpatialRelease

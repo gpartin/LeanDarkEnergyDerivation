@@ -26,14 +26,43 @@ def totalFlow (N : ℕ) (F : Layer → ℝ) (p : Pair) :=
 theorem flows_cont (N : ℕ) (f : ℝ → Pair) (hf : smoothPair f) :
     Continuous (fun t => totalFlow N (faceNet strip) (f t)) ∧
     Continuous (fun t => totalFlow N (edgeNet strip) (f t)) := by
-  constructor <;> unfold totalFlow integral <;> apply continuous_const.mul <;>
-    apply continuous_finsetSum <;> intro n _ <;>
-    simp only [faceNet,edgeNet,rim,zero_add] <;>
-    apply continuous_finsetSum <;> intro i _ <;>
-    apply continuous_finsetSum <;> intro d _ <;>
+  have c : Continuous (fun _ : ℝ => tick) := continuous_const
+  have face (n : ℕ) : Continuous (fun t : ℝ => faceNet strip (runFrom (f t) n).2) := by
+    simp only [faceNet,rim]
+    apply continuous_finsetSum
+    intro i _
+    apply continuous_finsetSum
+    intro d _
     by_cases h : grid.neighbor i d ∈ strip <;> by_cases u : d.val < 6 <;>
-    simp only [h,u,ite_true,ite_false] <;>
-    first | exact continuous_const | exact cont_flux _ (forward_curve f hf n).2 i d
+      simp only [h,u,ite_true,ite_false] <;>
+      first | exact continuous_const | exact cont_flux _ (forward_curve f hf n).2 i d
+  have edge (n : ℕ) : Continuous (fun t : ℝ => edgeNet strip (runFrom (f t) n).2) := by
+    simp only [edgeNet,rim]
+    apply continuous_finsetSum
+    intro i _
+    apply continuous_finsetSum
+    intro d _
+    by_cases h : grid.neighbor i d ∈ strip <;> by_cases u : d.val < 6 <;>
+      simp only [h,u,ite_true,ite_false] <;>
+      first | exact continuous_const | exact cont_flux _ (forward_curve f hf n).2 i d
+  have eqFace :
+      ((fun _ : ℝ => tick) * (fun t => ∑ n ∈ Finset.range N,
+          faceNet strip (runFrom (f t) n).2)) =
+        (fun t => totalFlow N (faceNet strip) (f t)) := by
+    funext t
+    simp only [Pi.mul_apply,totalFlow,integral,zero_add]
+  have eqEdge :
+      ((fun _ : ℝ => tick) * (fun t => ∑ n ∈ Finset.range N,
+          edgeNet strip (runFrom (f t) n).2)) =
+        (fun t => totalFlow N (edgeNet strip) (f t)) := by
+    funext t
+    simp only [Pi.mul_apply,totalFlow,integral,zero_add]
+  constructor
+  · rw [← eqFace]
+    exact c.mul (continuous_finsetSum (Finset.range N) (fun n _ => face n))
+  · rw [← eqEdge]
+    exact c.mul (continuous_finsetSum (Finset.range N) (fun n _ => edge n))
+
 
 def surplus (N : ℕ) (p : Pair) :=
   |totalFlow N (faceNet strip) p| - |totalFlow N (edgeNet strip) p|

@@ -72,6 +72,9 @@ theorem rightGap {m : ℝ} (hm : m ∈ Icc (0:ℝ) (1/3)) :
   unfold gap
   linarith only [a,b,mul_le_mul_of_nonneg_right rateEnds.1 w.le]
 
+section
+attribute [local irreducible] weight den span gap fitsBoth loss boost
+
 theorem targetLoad {m : ℝ} (hm : m ∈ Icc (0:ℝ) (1/3)) :
     ∃ p ∈ domain, ∀ d : ℝ, 0 < d → gap (loss p 2) (loss p 4) d d (m) = 0 := by
   have cont (n : ℕ) (hn : n = 2 ∨ n = 4) : ContinuousOn (fun p => loss p n) domain := by
@@ -79,6 +82,7 @@ theorem targetLoad {m : ℝ} (hm : m ∈ Icc (0:ℝ) (1/3)) :
     have pos (p) (hp : p ∈ domain) : boost p n ≠ 0 := by
       obtain ⟨_,_,_,h,u,v,_⟩ := bounds hp
       rcases hn with rfl|rfl <;> linarith
+    unfold loss
     exact continuousOn_const.sub ((Real.continuous_arctan.comp_continuousOn
       (continuousOn_const.div bn.continuousOn pos)).div_const (phase amp))
   let G := fun p => gap (loss p 2) (loss p 4) 1 1 (m)
@@ -89,6 +93,7 @@ theorem targetLoad {m : ℝ} (hm : m ∈ Icc (0:ℝ) (1/3)) :
       (spanEndpoints _).comp_continuousOn (continuousOn_const.prodMk a)
     have t : ContinuousOn (fun p => span (m) (loss p 2) (loss p 4)) domain :=
       (spanEndpoints _).comp_continuousOn (a.prodMk b)
+    unfold G gap
     exact ((continuousOn_const.mul r).sub (continuousOn_const.mul t)).neg
   have l : 0 < G (1/16) := leftGap ⟨hm.1,by linarith [hm.2]⟩
   have r : G (1/3) < 0 := rightGap hm
@@ -99,6 +104,7 @@ theorem targetLoad {m : ℝ} (hm : m ∈ Icc (0:ℝ) (1/3)) :
   unfold G gap at eq
   unfold gap
   linear_combination d*eq
+end
 
 def fitAt (mTarget : ℝ) (r n f : Sample) (d e : ℝ) :=
   let x := deficit r n

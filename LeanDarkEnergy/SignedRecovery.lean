@@ -83,6 +83,9 @@ theorem current_cost (r : ℝ) (z : ℂ) :
   unfold faceRate areaCost
   and_intros <;> ring
 
+section
+attribute [local irreducible] grid well inc push kinematic budget nonface drag
+
 theorem recovers_iff (r : ℝ) (z : ℂ) (dt : ℝ) (p : State Site × State Site)
     (hp : p.2 = state phase z r) :
     inc (p.2,push grid dt p.1 p.2) > 0 ↔
@@ -93,5 +96,6 @@ theorem recovers_iff (r : ℝ) (z : ℂ) (dt : ℝ) (p : State Site × State Sit
   rw [hp]
   constructor <;> intro k <;> linarith
 
+end
 end
 end LeanDarkEnergy.FiniteHistory

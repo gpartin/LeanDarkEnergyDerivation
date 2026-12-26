@@ -39,7 +39,13 @@ theorem cont_density (x : ℝ → C3) (hx : ∀ j, Continuous (fun a => x a j)) 
 theorem cont_cross (x y : ℝ → C3)
     (hx : ∀ j, Continuous (fun a => x a j)) (hy : ∀ j, Continuous (fun a => y a j))
     (j : Fin 3) : Continuous (fun a => standardCross (x a) (y a) j) := by
-  fin_cases j <;> simp only [standardCross] <;> fun_prop
+  fin_cases j
+  · change Continuous (fun a => x a 1 * y a 2 - x a 2 * y a 1)
+    exact ((hx 1).mul (hy 2)).sub ((hx 2).mul (hy 1))
+  · change Continuous (fun a => x a 2 * y a 0 - x a 0 * y a 2)
+    exact ((hx 2).mul (hy 0)).sub ((hx 0).mul (hy 2))
+  · change Continuous (fun a => x a 0 * y a 1 - x a 1 * y a 0)
+    exact ((hx 0).mul (hy 1)).sub ((hx 1).mul (hy 0))
 
 theorem cont_response (g : C19Lattice S) (x : ℝ → S → C3)
     (hx : ∀ i j, Continuous (fun a => x a i j)) (i : S) (j : Fin 3) :

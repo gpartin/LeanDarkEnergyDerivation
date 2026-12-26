@@ -82,6 +82,9 @@ theorem flux (p R : ℝ) (u : ℂ) (d : C19Neighbor) (hd : c19Coord 0 d = 1) :
   simp only [TransportSplit.turn,one_ne_zero,↓reduceIte,mul_one]
   exact facePower _ _ _ _
 
+section
+attribute [local irreducible] grid push view startLayer finishLayer
+
 theorem powerPos (p : ℝ) {R : ℝ} (hr : 0 < R) {u : ℂ} (hu : u.im < 0) :
     0 < (view (startLayer p R) (finishLayer p R u)).energy := by
   have dir (d : C19Neighbor) (hd : c19Coord 0 d = 1) :
@@ -102,6 +105,7 @@ theorem powerPos (p : ℝ) {R : ℝ} (hr : 0 < R) {u : ℂ} (hu : u.im < 0) :
   refine ⟨0,Finset.mem_univ _,?_⟩
   rw [ite_eq_left (show c19Coord 0 0 = 1 by decide)]
   exact dir 0 (by decide)
+end
 
 
 theorem beatClock {p : ℝ} (hp : p ∈ domain) (R : ℝ) (u : ℂ) :
@@ -149,6 +153,9 @@ theorem parts (f : Bool) (p R : ℝ) (u : ℂ) :
     ring
   · simp [h]
 
+section
+attribute [local irreducible] grid push view startLayer finishLayer portion
+
 theorem fractions (p : ℝ) {R : ℝ} (hr : 0 < R) {u : ℂ} (hu : u.im < 0) :
     let q := startLayer p R
     let n := finishLayer p R u
@@ -172,6 +179,7 @@ theorem fractions (p : ℝ) {R : ℝ} (hr : 0 < R) {u : ℂ} (hu : u.im < 0) :
   constructor
   · linarith
   refine ⟨by linarith,?_,?_⟩ <;> intro k <;> linarith
+end
 
 
 def taps (q n : Layer) (i : Site) : ℂ × ℂ × ℂ × ℂ :=
@@ -192,6 +200,9 @@ def wellLit (q n : Layer) : Prop :=
   portion true q n / (view q n).energy ≠ 6/19 ∧
   portion false q n / (view q n).energy ≠ 13/19
 
+section
+attribute [local irreducible] grid push view portion freePath
+
 theorem active {p R : ℝ} (hp : p ∈ domain) (hr : 0 < R)
     (small : 20*R^2 < 9*chi0^2) {u : ℂ} (re : 0 < u.re) (im : u.im < 0)
     (size : Complex.normSq u = 10/9) :
@@ -201,6 +212,7 @@ theorem active {p R : ℝ} (hp : p ∈ domain) (hr : 0 < R)
   have nz : ac p ≠ 0 := by simp [ac,ap.ne',pp.ne']
   have nr : (R:ℂ) ≠ 0 := by exact_mod_cast hr.ne'
   have nu := Complex.normSq_pos.mp (show 0 < Complex.normSq u by rw [size]; norm_num)
+  unfold wellLit valid
   refine ⟨live _ _,nextLayer _ _,flowing (by exact_mod_cast pp.ne') nr,
     flowing nz (mul_ne_zero nu nr),?_,⟨?_,?_,powerPos p hr im⟩,?_,fractions p hr im⟩
   · simpa [finishLayer,wave,vec,yz0] using nz
@@ -211,6 +223,7 @@ theorem active {p R : ℝ} (hp : p ∈ domain) (hr : 0 < R)
   · intro i
     simp only [startLayer,finishLayer,chiDensity,map_mul,size,Complex.normSq_ofReal]
     constructor <;> nlinarith [sq_pos_of_pos hr]
+end
 
 
 open scoped Classical

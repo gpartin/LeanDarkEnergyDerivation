@@ -62,9 +62,13 @@ theorem nearby_flow (q : ℝ → State Site) (hq : regular q) (h : faces (q 0)) 
 theorem cont_inc (q : ℝ → State Site × State Site)
     (h1 : regular (fun e => (q e).1)) (h2 : regular (fun e => (q e).2)) :
     Continuous (fun e => inc (q e)) := by
-  apply Continuous.sub
-  · exact continuous_finsetSum _ fun i _ => cont_density _ (h2.2 i)
-  · exact continuous_finsetSum _ fun i _ => cont_density _ (h1.2 i)
+  have hc2 : Continuous (fun e => ∑ i : Site, density ((q e).2.chi i)) :=
+    continuous_finsetSum (Finset.univ : Finset Site) fun i _ =>
+      cont_density (fun e => (q e).2.chi i) (h2.2 i)
+  have hc1 : Continuous (fun e => ∑ i : Site, density ((q e).1.chi i)) :=
+    continuous_finsetSum (Finset.univ : Finset Site) fun i _ =>
+      cont_density (fun e => (q e).1.chi i) (h1.2 i)
+  exact hc2.sub hc1
 
 theorem cont_well (q : ℝ → State Site) (h : regular q) :
     Continuous (fun e => well (q e)) := by
