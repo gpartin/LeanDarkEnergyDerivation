@@ -54,7 +54,10 @@ theorem a_cross (x y : ℝ → C3)
     (hx : ∀ j, AnalyticAt ℝ (fun t => x t j) s)
     (hy : ∀ j, AnalyticAt ℝ (fun t => y t j) s) (j : Fin 3) :
     AnalyticAt ℝ (fun t => standardCross (x t) (y t) j) s := by
-  fin_cases j <;> simp only [standardCross] <;> fun_prop
+  fin_cases j
+  · exact ((hx 1).mul (hy 2)).sub ((hx 2).mul (hy 1))
+  · exact ((hx 2).mul (hy 0)).sub ((hx 0).mul (hy 2))
+  · exact ((hx 0).mul (hy 1)).sub ((hx 1).mul (hy 0))
 
 theorem a_response (x : ℝ → Site → C3)
     (hx : ∀ i j, AnalyticAt ℝ (fun t => x t i j) s) (i : Site) (j : Fin 3) :

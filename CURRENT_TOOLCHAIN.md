@@ -86,3 +86,5 @@ StorageContinuity.open_bounds, allocation and pooled retain their exact statemen
 MovingBudget.all_assignments retains its exact statement. Scoped transparency and an explicit positivity proof prevent elaboration from unfolding concrete energy terms. Original bytes and active digest are checked independently.
 
 Use explicit typed continuity and finite-sum positivity with local opacity to preserve Lean 4.36 proof elaboration.
+
+Use explicit analytic multiplication and subtraction for the three cross-product components, preserving the original theorem.
