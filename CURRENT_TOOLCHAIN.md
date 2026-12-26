@@ -110,3 +110,5 @@ Use explicit numerator sum equality and local definition opacity; retain origina
 Scope heavy definition opacity and explicitly type phase and positivity proofs to preserve detector and ordered bounds under Lean 4.36.
 
 Scope heavy definitions and explicitly unfold the gap and phase constants to preserve LocalWitness compatibility under Lean 4.36.
+
+Use locally opaque heavy definitions and explicit unfolding to preserve selectLoad continuity under Lean 4.36.

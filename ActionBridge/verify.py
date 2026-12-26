@@ -53,6 +53,7 @@ def check_v1():
             "LeanDarkEnergy/ObserverInterface.lean": "c9899fa5c6000207292a9061fd0d481bac318a6fc7798c32021b0f3b5cc3a6f9",
             "LeanDarkEnergy/RisingCarrier.lean": "646e5fa942b93a537aae10cab9bf9921c501340de75e3b043cec9bcdc3778264",
             "LeanDarkEnergy/LocalWitness.lean": "eb60ee95c1d5d4949fe29afb6a1eb7e25b46f614ae223d3b942461f5aca35161",
+            "LeanDarkEnergy/PulseRates.lean": "2f45e74cf77f3a4a1e099583aade9375c8d594620fb7aa6b720638a32f3c824e",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
