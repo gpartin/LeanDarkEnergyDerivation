@@ -67,12 +67,16 @@ def splitAt (P : Block) (i : ℤ) : Prop :=
   power false P i / (value P i).energy = 2/3 ∧
   power true P i / (value P i).energy ≠ 6/19
 
+attribute [local irreducible] world run value power unitPower
+
 theorem stations {p : ℝ} (hp : p ∈ domain) :
     let P := run (world p) 4
     splitAt P 64 ∧ splitAt P 34 ∧ splitAt P 4 := by
-  have r := (reference hp).power
-  have n := (nearTrip hp).finish.power
-  have f := (farTrip hp).finish.power
+  have r : 0 < (value (run (world p) 4) 64).energy := (reference hp).power
+  have n : 0 < (value (run (world p) 4) 34).energy := (nearTrip hp).finish.power
+  have f : 0 < (value (run (world p) 4) 4).energy := (farTrip hp).finish.power
+  dsimp only
+  unfold splitAt
   exact ⟨⟨r,fraction r⟩,⟨n,fraction n⟩,⟨f,fraction f⟩⟩
 
 theorem sameSharesOppositeRates :
