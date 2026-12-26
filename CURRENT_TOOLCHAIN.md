@@ -68,3 +68,8 @@ RobustInterval.regular_support keeps its original theorem and proof. Scoped
 local transparency prevents the linter from needlessly unfolding concrete
 grid and work expressions; the linter remains enabled. The exact original
 source receipt and the active digest are checked.
+
+LongResponse.reserve_near, above and above_near keep their original statements.
+Scoped transparency control and explicitly typed history and positivity proofs
+prevent unnecessary concrete unfolding. The exact original source and active
+digest are independently verified.

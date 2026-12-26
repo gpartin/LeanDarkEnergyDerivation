@@ -35,6 +35,7 @@ def check_v1():
             "LeanDarkEnergy/Attainable.lean": "c905a6b130e23888004e6acf0c4edea291a76ad20d595500580baf393d87e82a",
             "LeanDarkEnergy/SignedRecovery.lean": "77c5a0bc643458e0f072b5cee72a9a99b4b824828ea7bd9d1acb0c52464d6789",
             "LeanDarkEnergy/RobustInterval.lean": "dba99e060dcf659e3d0c426f5aa36c898bcdd361e0f53fbde23692f6f85a70f8",
+            "LeanDarkEnergy/LongResponse.lean": "8a502a0555f64fa313b92bbad712bac77e8549788ebfc969c15d6d00a238ef2d",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
