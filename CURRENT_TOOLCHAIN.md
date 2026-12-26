@@ -90,3 +90,5 @@ Use explicit typed continuity and finite-sum positivity with local opacity to pr
 Use explicit analytic multiplication and subtraction for the three cross-product components, preserving the original theorem.
 
 Use local opacity and explicit finite sums for matched endpoint positivity, preserving the original theorem.
+
+Scope opacity to the charge-energy bound proofs to avoid excessive reduction of the concrete lattice, without changing statements.

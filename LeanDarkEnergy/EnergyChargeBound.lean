@@ -49,6 +49,9 @@ theorem well_bound (p : Pair) (i : Site) :
   unfold motion restH chiOnly
   linarith only [w,k,nn (vel p).psiDot, nn (vel p).chiDot]
 
+section
+attribute [local irreducible] grid totalH restH Q
+
 theorem chi_floor (p : Pair) (e : totalH p < radialWell (18^2)) (i : Site) :
     18^2 ≤ density (p.2.chi i) := by
   by_contra! h
@@ -98,5 +101,6 @@ theorem exclusion (p : Pair) (e : totalH p < radialWell (18^2))
   rw [div_lt_iff₀ pos]
   linarith only [charge_budget p 18 (chi_floor p e),h]
 
+end
 end
 end LeanDarkEnergy.Matched
