@@ -45,6 +45,7 @@ def check_v1():
             "LeanDarkEnergy/MatchedEndpoints.lean": "72d5e6cc93951dabcfcad8445727d4d56433b04eea0f5a14e6cca4936e3737c7",
             "LeanDarkEnergy/EnergyChargeBound.lean": "7bfbdf35aa6f7bd85771924816ba26e42a4e849ac01716602f4f26f1da37f6fa",
             "LeanDarkEnergy/MatchedHistories.lean": "7136832d1c3a7fbee3d67f027b7d0205d131d9f83930b5a27cd6d3d43236bcff",
+            "LeanDarkEnergy/MatchedBudget.lean": "4de09844cdfe86fcc691ff87695e35dc7f06d63c01188d36b1d6233f95b1f1dd",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name

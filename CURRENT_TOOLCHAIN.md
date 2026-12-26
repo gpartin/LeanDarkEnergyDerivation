@@ -94,3 +94,5 @@ Use local opacity and explicit finite sums for matched endpoint positivity, pres
 Scope opacity to the charge-energy bound proofs to avoid excessive reduction of the concrete lattice, without changing statements.
 
 Scope opacity to matched histories and use the established positivity hypotheses for a nonzero denominator.
+
+Scope local opacity for pooled budget and allocation proofs, explicitly unfold the conserved charge as needed.
