@@ -59,3 +59,7 @@ A private generic positive-neighborhood lemma uses the same tube argument on
 abstract continuous functions, and scoped local transparency plus explicitly
 typed nonnegative increment evidence prevent needless concrete unfolding.
 The original source is archived with its V1 receipt and active digest.
+
+SignedRecovery.recovers_iff has its original statement and proof. Scoped
+local transparency control prevents elaboration from expanding the concrete
+lattice history terms. Its exact original source and active digest are checked.
