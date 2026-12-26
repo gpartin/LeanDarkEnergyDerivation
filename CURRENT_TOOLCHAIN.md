@@ -19,8 +19,15 @@ in NativeRows.native_limits. The active build and audit set a finite
 2,000,000-heartbeat elaboration budget; this changes no statements, assumptions,
 axioms, tactics, or proof source.
 
-The only proof-source compatibility port is SpatialRelease.cont_cross.
+One proof-source compatibility port is SpatialRelease.cont_cross.
 Its unchanged statement is discharged by explicit case-by-case continuity of
 products and subtraction, rather than relying on fun_prop to simplify a Fin
 pattern match. The exact original source is archived in historical/v1-source
 with the original V1 receipt, and the active port has its own checksum.
+
+CapacityBridge.neighborhood retains its statement and assumptions. A private
+generic lemma now proves eventual lower/upper bounds for an ordinary continuous
+real function, using its value at zero and positivity, before applying that
+lemma to the original large expression. This avoids expensive elaborator
+reduction of the concrete definitions. Its historical source is archived
+under historical/v1-source and its active digest is checked independently.

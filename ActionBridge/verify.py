@@ -25,7 +25,10 @@ def check_v1():
             raise ValueError(f"Duplicate V1 file: {name}")
         seen.add(name)
         historical = {"lean-toolchain", "lakefile.toml", "lake-manifest.json"}
-        ported = {"LeanDarkEnergy/SpatialRelease.lean": "fa50a0f2b7957f56bf55fa74fd98986e691711901bbca2aa504b042e60a9f0f2"}
+        ported = {
+            "LeanDarkEnergy/SpatialRelease.lean": "fa50a0f2b7957f56bf55fa74fd98986e691711901bbca2aa504b042e60a9f0f2",
+            "LeanDarkEnergy/CapacityBridge.lean": "99b7d8c4c45a90f57694538033f6ecf8fdf22b8f3399607f350641d93c35f5fc",
+        }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
         elif name in ported:
