@@ -91,15 +91,15 @@ theorem nearby (dt : ℝ) (u : ℂ) (a : ℝ) (n : ℕ)
   have b0 : 0 < bare 0 (q 0).y := by norm_num [bare,y0]
   have nc : ContinuousAt (fun t => normalized t (q t)) 0 :=
     fc.continuousAt.div bc.continuousAt b0.ne'
-  have mc : ContinuousAt (fun t => measured dt t (speed dt u a t n) (q t)) 0 := by
-    unfold measured
-    apply ContinuousAt.div
-    · apply Continuous.continuousAt
-      unfold curve A
-      fun_prop
-    · apply Continuous.continuousAt
-      fun_prop
-    · exact (mul_pos (pow_pos r0 2) b0).ne'
+  have ac : Continuous (fun t => A t (q t)) := rc.mul fc
+  have prefactor : Continuous (fun t : ℝ => dt^2*t^10/2) :=
+    ((continuous_const : Continuous (fun _ : ℝ => dt^2)).mul (continuous_id.pow 10)).div_const 2
+  have cc : Continuous (fun t => curve t dt (speed dt u a t n) (q t)) := by
+    unfold curve
+    exact ((rc.pow 2).mul fc).add (prefactor.mul (((sc.add ac).pow 2).add (sc.pow 2)))
+  have dc : Continuous (fun t => (r t (q t))^2 * bare t (q t).y) := (rc.pow 2).mul bc
+  have mc : ContinuousAt (fun t => measured dt t (speed dt u a t n) (q t)) 0 :=
+    cc.continuousAt.div dc.continuousAt (mul_pos (pow_pos r0 2) b0).ne'
   have hu0 : normalized 0 (q 0) ∈ Set.Ioo l h := by
     rw [show normalized 0 (q 0) = 1-(409/361)*a^2/(3*19^2) by
       simp [normalized,radial,bare,p0,y0]; ring]

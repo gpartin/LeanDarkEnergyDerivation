@@ -38,3 +38,8 @@ control avoid unfolding concrete lattice expressions during elaboration.
 The active build and audit use finite recursion depth 4096. The original
 PreparedSplit source is archived with its V1 checksum and the port has
 its own normalized digest. The proof is still checked by the Lean kernel.
+
+FaceFamily.nearby retains the original statement. Explicitly typed continuity
+proofs for the numerator and denominator replace tactic inference that unfolded
+real numbers into their Cauchy construction. Its original source is archived
+with its V1 receipt; the active port has an independent checksum.

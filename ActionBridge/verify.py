@@ -29,6 +29,7 @@ def check_v1():
             "LeanDarkEnergy/SpatialRelease.lean": "fa50a0f2b7957f56bf55fa74fd98986e691711901bbca2aa504b042e60a9f0f2",
             "LeanDarkEnergy/CapacityBridge.lean": "99b7d8c4c45a90f57694538033f6ecf8fdf22b8f3399607f350641d93c35f5fc",
             "LeanDarkEnergy/PreparedSplit.lean": "17b4155631770d5bce067a9e6cc8d01461abfff3d37bbeb0719ecd5f99c8098d",
+            "LeanDarkEnergy/FaceFamily.lean": "45a6ff3f3f2fcb195bff8a458f4de0bb6c2fcf4c0ea351ee107343059848b933",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
