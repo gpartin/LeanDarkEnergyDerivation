@@ -107,7 +107,7 @@ def main():
     env["LEAN_PATH"] = os.pathsep.join(str((ROOT / d).resolve()) for d in lib.split(os.pathsep) if d)
 
     def run(src, *, out=None, cwd=ROOT):
-        cmd = [lean, "-s131072"]
+        cmd = [lean, "-s131072", "-DmaxHeartbeats=2000000"]
         if out:
             out.parent.mkdir(exist_ok=True, parents=True)
             cmd.extend(["-o", out])

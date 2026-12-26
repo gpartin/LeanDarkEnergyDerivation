@@ -13,3 +13,8 @@ For independent CI, ActionBridge/verify.py checks the original source receipt
 and current lock, then builds VersionOneAudit and the action bridge and checks
 the stated axioms and controls. No historical scientific claims are changed
 by this environment migration.
+
+Port compatibility: Lean 4.36 reaches the default 200,000-heartbeat limit
+in NativeRows.native_limits. The active build and audit set a finite
+2,000,000-heartbeat elaboration budget; this changes no statements, assumptions,
+axioms, tactics, or proof source.
