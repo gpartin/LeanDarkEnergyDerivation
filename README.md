@@ -73,3 +73,5 @@ lake env lean checks/RemoteRedTeam.lean
 The audit checks both native accelerations in the local proof dependencies. It checks that selectLoad and fitsBoth occur only in the fitted case among the three examples. The allowed foundations are propext, Classical.choice and Quot.sound. Rerun the adversarial proof alongside the main audit.
 
 This guide is the v1 proof map and status. The original ledger and later detector research remain preserved in the working repository. Sustained spectral measurements, arbitrary-distance physical redshift, continuum cosmology, field selection of Ω and survey agreement are outside the v1 claim.
+
+> [Support independent mathematical research](https://emergentphysicslab.com/sponsor)
