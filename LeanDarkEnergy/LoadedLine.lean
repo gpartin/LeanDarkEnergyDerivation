@@ -93,8 +93,8 @@ theorem phases (p : Prepared dt c s h L S o q i) (base : 0 < 1-dt^2*S) :
     simp
   rw [reading,closed]
   simp only [sample,fields,(readout _ _).1,(readout _ _).2,delta]
-  rw [prod,clk,Complex.arg_real_mul _ (Complex.normSq_pos.mpr p.light),
-    Complex.arg_real_mul _ (mul_pos (Complex.normSq_pos.mpr p.beat) base),
+  rw [prod,clk,Complex.arg_ofReal_mul (Complex.normSq_pos.mpr p.light) _,
+    Complex.arg_ofReal_mul (mul_pos (Complex.normSq_pos.mpr p.beat) base) _,
     ang _ _ p.realPart,ang _ _ base]
   exact ⟨rfl,rfl⟩
 

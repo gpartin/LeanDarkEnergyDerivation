@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = "08d4e14fc0b26857a08f631224cb58794a5abeae"
+PIN = "6e13055f085dd4d867eaabdab9ec70e44fb68b7c"
 OUT = ROOT / ".lake" / "action-bridge"
 CORE_FILES = ("C19Core/Compatibility/V37", "C19Core/Compatibility/VariationalTools",
               "C19Core/Stationarity")
@@ -26,6 +26,9 @@ def check_v1():
         seen.add(name)
         historical = {"lean-toolchain", "lakefile.toml", "lake-manifest.json"}
         ported = {
+            "LeanDarkEnergy/PulseRead.lean": "66c3c03461c8e7e903aa1587a74968b89008c5f71613fa261c9f3b88dc400551",
+            "LeanDarkEnergy/PulseClock.lean": "b812de0e53e175b488820c186342fabacb8f01565733f3b0aa59c69c70935c17",
+            "LeanDarkEnergy/LoadedLine.lean": "b9e019d9af8d51755681f0ba7a48505048347fbad26b0c70dddb41e0a196c387",
             "LeanDarkEnergy/SpatialRelease.lean": "fa50a0f2b7957f56bf55fa74fd98986e691711901bbca2aa504b042e60a9f0f2",
             "LeanDarkEnergy/CapacityBridge.lean": "99b7d8c4c45a90f57694538033f6ecf8fdf22b8f3399607f350641d93c35f5fc",
             "LeanDarkEnergy/PreparedSplit.lean": "17b4155631770d5bce067a9e6cc8d01461abfff3d37bbeb0719ecd5f99c8098d",
@@ -52,9 +55,9 @@ def check_v1():
             "LeanDarkEnergy/ObserverFamily.lean": "697707e57c9e2a994f4856fd1b6765a3714411e067710967c6631de81d20655b",
             "LeanDarkEnergy/ObserverInterface.lean": "c9899fa5c6000207292a9061fd0d481bac318a6fc7798c32021b0f3b5cc3a6f9",
             "LeanDarkEnergy/RisingCarrier.lean": "646e5fa942b93a537aae10cab9bf9921c501340de75e3b043cec9bcdc3778264",
-            "LeanDarkEnergy/LocalWitness.lean": "eb60ee95c1d5d4949fe29afb6a1eb7e25b46f614ae223d3b942461f5aca35161",
+            "LeanDarkEnergy/LocalWitness.lean": "614b9375eb034cecce19b12ac2a4cae4f7abc6e06d3c16c441c9084fca6a0784",
             "LeanDarkEnergy/PulseRates.lean": "2f45e74cf77f3a4a1e099583aade9375c8d594620fb7aa6b720638a32f3c824e",
-            "checks/RemoteRedTeam.lean": "bfe9888b6f152cc0762dba5c61265d9509db0b31aa49eca786f6d4f9a0dd0f04",
+            "checks/RemoteRedTeam.lean": "53d0e4c730236a44ebe26ec79338aeba0b095b68d80798907c135f008aa07bab",
         }
         if name in historical:
             path = ROOT / "historical" / "v1-lock" / name
@@ -75,19 +78,19 @@ def check_v1():
 
 def check_current_lock():
     """Pin the active proof port to the exact C19 shared lane, independent of V1."""
-    if (ROOT / "lean-toolchain").read_text().strip() != "leanprover/lean4:v4.36.0":
+    if (ROOT / "lean-toolchain").read_text().strip() != "leanprover/lean4:v4.37.0":
         raise ValueError("Active Lean version drift")
     active = json.loads((ROOT / "lake-manifest.json").read_text())
     expected = {
-        "mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
-        "plausible": "054b228ce0ac61d767c6e71ba73a24728f191b72",
-        "LeanSearchClient": "4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9",
-        "importGraph": "8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0",
-        "proofwidgets": "2f0f3520daeac2d9310ff25b7a877a0e5cdaa203",
-        "aesop": "66ff77cf0c4c898799e4b94d14db55f7a02d0c5a",
-        "Qq": "ff055a2fcc835935e0ae607339b455a5f5896b4b",
-        "batteries": "b4b25a3886a16daacaf6615c2eea7170a6e8f458",
-        "Cli": "50810f72af7618bee62fe9800dc26e806c188703",
+        "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+        "plausible": "a8bf4891aaf66ddc65658bd750547a9bf92d24e9",
+        "LeanSearchClient": "bb1df0f7eae8bd95584b37b5f6bd33c6440d2e3c",
+        "importGraph": "f0ec96a5dd1e6b3bc30b24b8d4a8654f44400fb4",
+        "proofwidgets": "b73b2425e20b658d63cd5ae2ed30be6348834470",
+        "aesop": "ca855b22e68cfea2e5c1c10cc7df40ed293e1cc2",
+        "Qq": "18f91fdfbd847b5caa9f53cab0431d61a070bb7e",
+        "batteries": "18769424d1fbdc9c879be31a1c59d2f3aa5622b1",
+        "Cli": "34f029c3662d55f9d83b8231c636030769aaa555",
     }
     actual = {d["name"]: d["rev"] for d in active["packages"]}
     if actual != expected or len(active["packages"]) != len(expected):

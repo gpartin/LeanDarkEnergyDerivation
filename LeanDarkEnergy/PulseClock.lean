@@ -86,7 +86,7 @@ theorem phaseGap {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (n k : ℕ) (hk : k ≤ 4
     rw [show (k:ℝ)*(Real.pi/4) = -(2*(n*phi))+2*((↑(n+k):ℝ)*phi) by
       unfold phi; push_cast; ring,tAdd]
     ring
-  rw [delta,e,Complex.arg_real_mul _ (mul_pos ha hb),turn,Complex.exp_mul_I]
+  rw [delta,e,Complex.arg_ofReal_mul (mul_pos ha hb) _,turn,Complex.exp_mul_I]
   apply Complex.arg_cos_add_sin_mul_I
   have h : (k:ℝ) ≤ 4 := by exact_mod_cast hk
   constructor

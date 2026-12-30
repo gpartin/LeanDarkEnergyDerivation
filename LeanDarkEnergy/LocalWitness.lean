@@ -34,10 +34,10 @@ theorem commonSource (f : Profile) (i : ℤ) :
     ring
   refine ⟨?_,?_,(f.detector i).2.1⟩
   · simp only [fields,(readout _ _).2,delta]
-    rw [k,Complex.arg_real_mul _ bp,phaseSlope _ (by simp)]
+    rw [k,Complex.arg_ofReal_mul bp _,phaseSlope _ (by simp)]
     simp [earlier]
   · simp only [fields,(readout _ _).1,delta]
-    rw [w,Complex.arg_real_mul _ (Complex.normSq_pos.mpr b.light),
+    rw [w,Complex.arg_ofReal_mul (Complex.normSq_pos.mpr b.light) _,
       phaseSlope _ (by norm_num [c,dt])]
     simp
 
