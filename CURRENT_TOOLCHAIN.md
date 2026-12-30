@@ -130,3 +130,9 @@ C19Core source blobs compiled by the ActionBridge remain byte-identical to
 those at 08d4e14fc0b26857a08f631224cb58794a5abeae; the active verifier now
 reads them at the coordinated Core candidate commit. No historical lock or
 publication artifact is rewritten. Hosted CI must verify this candidate.
+
+Lean 4.37 module migration: the existing LeanDarkEnergy library opts out of
+Lake's new module-system adoption diagnostics using allowNonModules = true.
+This retains legacy imports and avoids repeated diagnostics from transitive
+import traversal; Lean elaboration, all axiom checks and the historical V1
+receipts remain unchanged.
