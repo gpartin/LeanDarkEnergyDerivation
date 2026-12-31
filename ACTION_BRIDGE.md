@@ -46,9 +46,9 @@ optical observable follows from these theorems.
 
 ## Reproduce
 
-Use Git, Python 3.10 or later, elan and the committed Lean 4.36.0
-toolchain. Mathlib is pinned to `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`,
-the shared C19 workspace lock. The V1 release remains immutable; its original
+Use Git, Python 3.10 or later, elan and the committed Lean 4.37.0
+toolchain. Mathlib is pinned to `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`,
+the coordinated C19 workspace migration lock. The V1 release remains immutable; its original
 toolchain and package locks are preserved in [historical/v1-lock](historical/v1-lock).
 From the root of this repository with a separate full C19Core checkout,
 run
@@ -62,7 +62,7 @@ If needed, first obtain that sibling checkout with
 `git clone https://github.com/gpartin/C19Core.git ../C19Core`.
 In the standard C19Workspace layout, omit `--core`. The verifier also
 accepts `C19CORE_PATH`. It reads three Git blobs from
-[C19Core 08d4e14](https://github.com/gpartin/C19Core/tree/08d4e14fc0b26857a08f631224cb58794a5abeae)
+[C19Core 6e13055](https://github.com/gpartin/C19Core/tree/6e13055f085dd4d867eaabdab9ec70e44fb68b7c)
 and compiles them under the owner's toolchain in `.lake/action-bridge`.
 The current working files of C19Core and its newer compiled artifacts
 are never used. No private research checkout is required.

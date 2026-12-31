@@ -197,7 +197,7 @@ theorem eLine {P : Block} {i : ℤ} {T c : ℂ} {p v : ℝ}
       Complex.conj_ofReal,Complex.conj_I,Complex.conj_ofReal,
       Complex.normSq_eq_conj_mul_self]
     ring
-  rw [b,Complex.arg_real_mul _ (by rw [Zsize u]; norm_num)]
+  rw [b,Complex.arg_ofReal_mul (by rw [Zsize u]; norm_num) _]
 
 theorem atReference {p : ℝ} (hp : p ∈ domain) :
     0 < (electric (run (world p) 4) 64).line ∧

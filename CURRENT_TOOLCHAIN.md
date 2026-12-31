@@ -1,7 +1,7 @@
 # Current C19 toolchain
 
-The active Dark Energy checkout uses Lean 4.36.0 and Mathlib
-`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`, matching the C19 workspace.
+The active Dark Energy migration uses Lean 4.37.0 and Mathlib
+`b19a33db3379b26e9dd8e640ee93c4f0548fca0a`, matching the coordinated C19 workspace migration lock.
 The root historical V1 README and verification.json describe the original
 release, not the active environment. Its three original lock files, plus the
 unchanged SHA256SUMS, are retained in historical/v1-lock. The immutable original
@@ -115,6 +115,24 @@ Use locally opaque heavy definitions and explicit unfolding to preserve selectLo
 
 PulseForward (post-V1 extension): scope local opacity and type exact proof steps for Lean 4.36, retaining all theorem statements. The original is preserved in git at ea9d0435423a70d1fa642bb425d77bd6ae002e72:LeanDarkEnergy/PulseForward.lean (SHA256 c418cb1d1472c25af5a83ffb86df88ce758519b342b5decbb6300e1ee3daea1d). Active tested SHA256 4b789f909576b2eb0ec5c32383992fee0142827bf11370f3d09d6990a87b3f4a. Neither file is part of the original 163-file V1 receipt.
 
-FaceTest (post-V1 extension): scope local opacity and type exact proof steps for Lean 4.36, retaining all theorem statements. The original is preserved in git at ea9d0435423a70d1fa642bb425d77bd6ae002e72:LeanDarkEnergy/FaceTest.lean (SHA256 1fffae49aa66f8f964f885fc71c15d0df83663af968859085d30bf4dfc562197). Active tested SHA256 ddbfa8abd57f24eb223feeb3d3d71388c93d149e19ab4eaad165bbf9485e1534. Neither file is part of the original 163-file V1 receipt.
+FaceTest (post-V1 extension): scope local opacity and type exact proof steps for Lean 4.36, retaining all theorem statements. The original is preserved in git at ea9d0435423a70d1fa642bb425d77bd6ae002e72:LeanDarkEnergy/FaceTest.lean (SHA256 1fffae49aa66f8f964f885fc71c15d0df83663af968859085d30bf4dfc562197). Lean 4.36 tested SHA256 ddbfa8abd57f24eb223feeb3d3d71388c93d149e19ab4eaad165bbf9485e1534. Neither file is part of the original 163-file V1 receipt.
 
 RemoteRedTeam.targetLoad uses scoped opacity and explicit continuity unfoldings, retaining original theorem and all seven original adversarial audit results. The archived original receipt and active digest are checked independently.
+
+
+Lean 4.37 migration: backport the accepted pulse proof API rename from
+Complex.arg_real_mul to Complex.arg_ofReal_mul with the reordered arguments.
+Apply the same compatibility change to LoadedLine, LocalWitness and
+RemoteRedTeam. All mathematical statements are unchanged. Preserve the 163
+V1 hashes, archive only the original receipt-verified source bytes of newly
+ported V1 modules, and independently check current active digests. The three
+C19Core source blobs compiled by the ActionBridge remain byte-identical to
+those at 08d4e14fc0b26857a08f631224cb58794a5abeae; the active verifier now
+reads them at the coordinated Core candidate commit. No historical lock or
+publication artifact is rewritten. Hosted CI must verify this candidate.
+
+Lean 4.37 module migration: the existing LeanDarkEnergy library opts out of
+Lake's new module-system adoption diagnostics using allowNonModules = true.
+This retains legacy imports and avoids repeated diagnostics from transitive
+import traversal; Lean elaboration, all axiom checks and the historical V1
+receipts remain unchanged.
